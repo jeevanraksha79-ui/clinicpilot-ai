@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClinicPilot AI – Smart Hospital Operations Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            apollo: {
+              50: '#E8F5F8',
+              100: '#CBE8F0',
+              500: '#007C9E',
+              600: '#006682',
+              700: '#004E64',
+              900: '#002B5C',
+            },
+            slatebg: '#F4F7F9'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background-color: #F4F7F9; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // =========================================================================
+    // CRISP INLINE SVG ICONS (Zero external icon library failure risk)
+    // =========================================================================
+    const Icon = ({ name, className = "w-5 h-5" }) => {
+      const paths = {
+        dashboard: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" />,
+        hospital: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />,
+        users: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />,
+        calendar: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />,
+        clipboard: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />,
+        wrench: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />,
+        message: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />,
+        shield: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />,
+        box: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />,
+        sparkles: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />,
+        chart: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />,
+        card: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />,
+        menu: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6h16M4 12h16M4 18h16" />,
+        logout: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />,
+        plus: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />,
+        check: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />,
+        alert: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />,
+        printer: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />,
+        lock: <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+      };
+      return (
+        <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          {paths[name] || paths.dashboard}
+        </svg>
+      );
+    };
+
+    // =========================================================================
+    // ROLE DEFINITIONS & RBAC PERMISSION MATRIX
+    // =========================================================================
+    const ROLES = {
+      super_admin: {
+        label: 'Super Admin',
+        badge: 'bg-purple-100 text-purple-800',
+        perms: ['all_tenants', 'hospital_edit', 'staff_manage', 'roster_manage', 'sop_manage', 'equipment_manage', 'feedback_resolve', 'compliance_manage', 'inventory_manage', 'ai_docs', 'reports', 'billing']
+      },
+      hospital_owner: {
+        label: 'Hospital Owner / CEO',
+        badge: 'bg-apollo-100 text-apollo-900',
+        perms: ['hospital_edit', 'staff_manage', 'roster_manage', 'sop_manage', 'equipment_manage', 'feedback_resolve', 'compliance_manage', 'inventory_manage', 'ai_docs', 'reports', 'billing']
+      },
+      hospital_admin: {
+        label: 'Hospital Administrator',
+        badge: 'bg-sky-100 text-sky-800',
+        perms: ['hospital_edit', 'staff_manage', 'roster_manage', 'sop_manage', 'equipment_manage', 'feedback_resolve', 'compliance_manage', 'inventory_manage', 'ai_docs', 'reports']
+      },
+      department_head: {
+        label: 'Department Head',
+        badge: 'bg-teal-100 text-teal-800',
+        perms: ['roster_manage', 'sop_manage', 'equipment_manage', 'feedback_resolve', 'inventory_manage', 'ai_docs', 'reports']
+      },
+      staff_member: {
+        label: 'Staff Member',
+        badge: 'bg-gray-100 text-gray-800',
+        perms: ['roster_view', 'sop_run', 'equipment_report', 'feedback_log', 'inventory_view']
+      }
+    };
+
+    const hasPerm = (role, perm) => ROLES[role]?.perms.includes(perm);
+
+    // =========================================================================
+    // SUBSCRIPTION PLANS (INR + GST READY)
+    // =========================================================================
+    const PLANS = [
+      {
+        id: 'Basic',
+        price: 2499,
+        tagline: 'For single clinics, dental & physiotherapy centres',
+        limits: 'Up to 25 Staff • 1 Facility • Standard Checklists',
+        features: ['Hospital & Staff Directory', 'Duty Rosters & Tasks', 'Digital SOP Checklists', 'Compliance Reminders', 'Basic Inventory Alerts']
+      },
+      {
+        id: 'Professional',
+        price: 5999,
+        popular: true,
+        tagline: 'For nursing homes, diagnostic & dialysis centres (10–50 beds)',
+        limits: 'Up to 120 Staff • Unlimited SOPs • AI Docs (50/mo)',
+        features: ['Everything in Basic', 'Medical Equipment AMC Tracker', 'Patient Feedback SLA Workflow', 'AI Administrative Doc Generator', 'Management Analytics Reports']
+      },
+      {
+        id: 'Premium',
+        price: 11999,
+        tagline: 'For multi-specialty hospitals & multi-branch groups',
+        limits: 'Unlimited Staff • Multi-Branch Ready • Unlimited AI Docs',
+        features: ['Everything in Professional', 'NABH Readiness Scorecards', 'Custom Audit Exports & API Hooks', 'Priority Onboarding & DPDP Audit Pack', 'Dedicated Account Manager']
+      }
+    ];
+
+    // =========================================================================
+    // INITIAL SAMPLE DATA (MULTI-TENANT INDIAN HEALTHCARE)
+    // =========================================================================
+    const INITIAL_DATA = {
+      hospitals: [
+        {
+          id: 'h1',
+          name: 'Arogya Multispecialty Hospital',
+          facilityType: 'Hospital',
+          city: 'Bengaluru',
+          state: 'Karnataka',
+          beds: 65,
+          ceaNo: 'KA-BLR-CEA-2024-8841',
+          gstin: '29AABCA4321K1Z5',
+          nabhStatus: 'Entry-Level Certified',
+          dpdpOfficer: 'Dr. Kavita Kulkarni',
+          dpdpEmail: 'dpo@arogyahospital.in',
+          plan: 'Professional',
+          status: 'Active'
+        },
+        {
+          id: 'h2',
+          name: 'Jeevan Jyoti Dialysis & Diagnostics',
+          facilityType: 'Dialysis Centre',
+          city: 'Pune',
+          state: 'Maharashtra',
+          beds: 18,
+          ceaNo: 'MH-PUN-BNC-2023-1192',
+          gstin: '27AABCJ8912M1Z2',
+          nabhStatus: 'Preparing',
+          dpdpOfficer: 'Rohan Deshmukh',
+          dpdpEmail: 'compliance@jeevanjyoti.in',
+          plan: 'Basic',
+          status: 'Active'
+        },
+        {
+          id: 'h3',
+          name: 'Lotus Smile Dental & Physio Clinic',
+          facilityType: 'Dental Centre',
+          city: 'Jaipur',
+          state: 'Rajasthan',
+          beds: 0,
+          ceaNo: 'RJ-JAI-CLN-2025-0412',
+          gstin: '08AABCL1122P1Z8',
+          nabhStatus: 'Not Applied',
+          dpdpOfficer: 'Dr. Meenakshi Sharma',
+          dpdpEmail: 'admin@lotussmile.in',
+          plan: 'Premium',
+          status: 'Active'
+        }
+      ],
+      departments: [
+        { id: 'd1', hospitalId: 'h1', name: 'ICU & Emergency', head: 'Sr. Anitha Nair', floor: '1st Floor' },
+        { id: 'd2', hospitalId: 'h1', name: 'Front Desk & Billing', head: 'Rajeshwari Menon', floor: 'Ground Floor' },
+        { id: 'd3', hospitalId: 'h1', name: 'Diagnostics & Radiology', head: 'Vikramjit Singh', floor: 'Basement-1' },
+        { id: 'd4', hospitalId: 'h1', name: 'Housekeeping & BMW', head: 'Manjunath Gowda', floor: 'Facility-Wide' },
+        { id: 'd5', hospitalId: 'h2', name: 'Dialysis Unit (18 Stations)', head: 'Suresh Patil', floor: 'Ground Floor' },
+        { id: 'd6', hospitalId: 'h2', name: 'Pathology Lab', head: 'Priya Kulkarni', floor: '1st Floor' },
+        { id: 'd7', hospitalId: 'h3', name: 'Dental Operatory', head: 'Dr. Meenakshi Sharma', floor: 'Suite 101' }
+      ],
+      staff: [
+        { id: 's1', hospitalId: 'h1', deptId: 'd1', name: 'Sr. Anitha Nair', designation: 'Nursing Superintendent', phone: '+91 98450 11223', shift: 'Morning', credExpiry: '2027-06-30', status: 'Active' },
+        { id: 's2', hospitalId: 'h1', deptId: 'd2', name: 'Rajeshwari Menon', designation: 'Front Office Lead', phone: '+91 98450 22334', shift: 'General', credExpiry: '2028-01-15', status: 'Active' },
+        { id: 's3', hospitalId: 'h1', deptId: 'd3', name: 'Vikramjit Singh', designation: 'Sr. Radiology Tech (RSO)', phone: '+91 98450 33445', shift: 'Morning', credExpiry: '2027-03-20', status: 'Active' },
+        { id: 's4', hospitalId: 'h1', deptId: 'd4', name: 'Manjunath Gowda', designation: 'Facility & BMW Supervisor', phone: '+91 98450 44556', shift: 'Morning', credExpiry: '2027-11-10', status: 'Active' },
+        { id: 's5', hospitalId: 'h1', deptId: 'd1', name: 'Deepak Verma', designation: 'ICU Staff Nurse', phone: '+91 98450 55667', shift: 'Night', credExpiry: '2026-12-28', status: 'Active' },
+        { id: 's6', hospitalId: 'h2', deptId: 'd5', name: 'Suresh Patil', designation: 'Lead Dialysis Technologist', phone: '+91 98220 77889', shift: 'Morning', credExpiry: '2027-09-01', status: 'Active' },
+        { id: 's7', hospitalId: 'h3', deptId: 'd7', name: 'Neha Rathore', designation: 'Dental Assistant', phone: '+91 98290 66554', shift: 'General', credExpiry: '2027-05-15', status: 'Active' }
+      ],
+      rosters: [
+        { id: 'r1', hospitalId: 'h1', staffId: 's1', date: '2026-12-09', shift: 'Morning (7AM-3PM)', station: 'ICU Bay A' },
+        { id: 'r2', hospitalId: 'h1', staffId: 's2', date: '2026-12-09', shift: 'General (9AM-6PM)', station: 'OPD Reception' },
+        { id: 'r3', hospitalId: 'h1', staffId: 's3', date: '2026-12-09', shift: 'Morning (7AM-3PM)', station: 'X-Ray & CT Suite' },
+        { id: 'r4', hospitalId: 'h1', staffId: 's5', date: '2026-12-09', shift: 'Night (11PM-7AM)', station: 'ICU Bay B' },
+        { id: 'r5', hospitalId: 'h2', staffId: 's6', date: '2026-12-09', shift: 'Morning (7AM-3PM)', station: 'RO & Dialysis Bay 1' }
+      ],
+      tasks: [
+        { id: 't1', hospitalId: 'h1', deptId: 'd4', staffId: 's4', title: 'Daily colour-coded Bio-Medical Waste manifest sign-off with CBMWTF van', priority: 'High', due: '2026-12-09', status: 'Completed' },
+        { id: 't2', hospitalId: 'h1', deptId: 'd1', staffId: 's1', title: 'Verify Crash Cart seal & non-expired emergency consumables log', priority: 'Urgent', due: '2026-12-09', status: 'In Progress' },
+        { id: 't3', hospitalId: 'h1', deptId: 'd3', staffId: 's3', title: 'Update AERB TLD radiation badge monthly log for Radiology staff', priority: 'Medium', due: '2026-12-11', status: 'Pending' },
+        { id: 't4', hospitalId: 'h1', deptId: 'd2', staffId: 's2', title: 'Audit TPA pre-authorisation turnaround SLA (>4 hrs flagged)', priority: 'High', due: '2026-12-10', status: 'Pending' },
+        { id: 't5', hospitalId: 'h2', deptId: 'd5', staffId: 's6', title: 'Record morning RO water conductivity & endotoxin test log', priority: 'Urgent', due: '2026-12-09', status: 'Completed' }
+      ],
+      sops: [
+        {
+          id: 'sop1', hospitalId: 'h1', code: 'SOP-HIC-01', title: 'Bio-Medical Waste Segregation & Handover (BMW Rules 2016)', category: 'Infection Control', version: 'v2.4',
+          items: [
+            'Verify Yellow, Red, White (puncture-proof) and Blue bins at all nursing stations',
+            'Ensure bags are filled only up to 3/4th capacity and barcoded',
+            'Weigh bags at central storage area and log manifest with CBMWTF vendor',
+            'Sanitise waste trolley wheels and storage room floor with 1% hypochlorite'
+          ],
+          lastRun: '2026-12-09 (100% by Manjunath Gowda)'
+        },
+        {
+          id: 'sop2', hospitalId: 'h1', code: 'SOP-FMS-03', title: 'Daily Fire Safety & Oxygen Manifold Inspection', category: 'Facility Safety', version: 'v1.8',
+          items: [
+            'Check main & backup Oxygen manifold pressure gauges (minimum reserve >= 48 hrs)',
+            'Verify Fire Exit corridors are 100% obstruction-free',
+            'Inspect ABC/CO2 fire extinguisher pressure pins in green zone',
+            'Test PA system & emergency code bell panel'
+          ],
+          lastRun: '2026-12-08 (100% by Facility Officer)'
+        },
+        {
+          id: 'sop3', hospitalId: 'h1', code: 'SOP-AAC-02', title: 'OPD Front Desk Registration & DPDP Consent Protocol', category: 'Patient Experience', version: 'v3.0',
+          items: [
+            'Greet patient within 30 seconds and issue queue token',
+            'Capture digital/signed general registration & DPDP data notice acknowledgement',
+            'Display transparent consultation & package tariff sheet at counter',
+            'Guide senior citizens / wheelchair patients to waiting bay'
+          ],
+          lastRun: '2026-12-09 (75% by Rajeshwari Menon)'
+        },
+        {
+          id: 'sop4', hospitalId: 'h2', code: 'SOP-DIA-01', title: 'RO Water Plant & Dialysis Station Pre-Shift Check', category: 'Dialysis Ops', version: 'v2.1',
+          items: [
+            'Check TDS (<10 ppm) and hardness of RO permeate water',
+            'Verify dialysis machine heat-disinfection cycle completion',
+            'Inspect emergency backup DG set fuel level'
+          ],
+          lastRun: '2026-12-09 (100% by Suresh Patil)'
+        }
+      ],
+      equipment: [
+        { id: 'eq1', hospitalId: 'h1', deptId: 'd1', name: 'Mindray BeneVision ICU Multipara Monitors (x8)', assetCode: 'EQ-ICU-014', vendor: 'Mindray India AMC', amcType: 'CMC', nextService: '2026-12-14', status: 'Service Due' },
+        { id: 'eq2', hospitalId: 'h1', deptId: 'd3', name: 'Siemens 16-Slice CT Scanner', assetCode: 'EQ-RAD-002', vendor: 'Siemens Healthineers', amcType: 'CMC', nextService: '2027-02-20', status: 'Operational' },
+        { id: 'eq3', hospitalId: 'h1', deptId: 'd1', name: 'Autoclave Sterilizer (CSSD Horizontal)', assetCode: 'EQ-CSSD-007', vendor: 'NatSteel Equipment', amcType: 'AMC', nextService: '2026-12-05', status: 'Service Due' },
+        { id: 'eq4', hospitalId: 'h1', deptId: 'd4', name: 'Kirloskar 125 kVA DG Backup Generator', assetCode: 'EQ-FMS-001', vendor: 'Sudhir Power AMC', amcType: 'AMC', nextService: '2027-01-18', status: 'Operational' },
+        { id: 'eq5', hospitalId: 'h2', deptId: 'd5', name: 'Fresenius 4008S Dialysis Machine #04', assetCode: 'EQ-DIA-004', vendor: 'Fresenius Medical Care', amcType: 'CMC', nextService: '2026-12-18', status: 'Operational' }
+      ],
+      feedback: [
+        { id: 'fb1', hospitalId: 'h1', deptId: 'd2', ref: 'FB-2026-104', name: 'Smt. Lakshmi Narayan (Attendant)', category: 'Billing Transparency', rating: 3, summary: 'Discharge billing summary took 75 minutes due to TPA query delay.', status: 'In Review', action: 'Assigned dedicated TPA desk coordinator for afternoon discharges.', date: '2026-12-08' },
+        { id: 'fb2', hospitalId: 'h1', deptId: 'd4', ref: 'FB-2026-105', name: 'Mr. Arvind Rao', category: 'Housekeeping', rating: 2, summary: '2nd floor general ward washroom soap dispenser was empty during evening visiting hours.', status: 'Open', action: '', date: '2026-12-09' },
+        { id: 'fb3', hospitalId: 'h1', deptId: 'd2', ref: 'FB-2026-102', name: 'Ms. Pooja Hegde', category: 'Staff Courtesy', rating: 5, summary: 'Front desk staff assisted wheelchair arrival promptly and politely.', status: 'Resolved', action: 'Shared appreciation note with OPD team.', date: '2026-12-07' },
+        { id: 'fb4', hospitalId: 'h2', deptId: 'd5', ref: 'FB-2026-041', name: 'Mr. Ganesh Joshi', category: 'Waiting Time', rating: 4, summary: 'Smooth morning dialysis slot; waiting room AC was slightly warm.', status: 'Resolved', action: 'HVAC filter cleaned on Dec 8.', date: '2026-12-08' }
+      ],
+      compliance: [
+        { id: 'c1', hospitalId: 'h1', authority: 'Clinical Establishments Act Registration', certNo: 'KA-CEA-2024-8841', dueDate: '2027-03-31', owner: 'Hospital Owner / CEO', status: 'Valid' },
+        { id: 'c2', hospitalId: 'h1', authority: 'KSPCB Bio-Medical Waste Authorization', certNo: 'PCB/BMW/BLR/9921', dueDate: '2026-12-22', owner: 'Hospital Administrator', status: 'Expiring Soon' },
+        { id: 'c3', hospitalId: 'h1', authority: 'Fire Safety NOC (Karnataka Fire Dept)', certNo: 'KFS-NOC-2025-441', dueDate: '2027-01-10', owner: 'Facility Supervisor', status: 'Expiring Soon' },
+        { id: 'c4', hospitalId: 'h1', authority: 'AERB X-Ray & CT Operating Licence (eLORA)', certNo: 'AERB/RAD/KA/7712', dueDate: '2028-05-15', owner: 'RSO / Radiology Head', status: 'Valid' },
+        { id: 'c5', hospitalId: 'h1', authority: 'PCPNDT Ultrasound Registration & Form F Audit', certNo: 'BBMP-PCPNDT-309', dueDate: '2026-12-04', owner: 'Hospital Administrator', status: 'Expired' },
+        { id: 'c6', hospitalId: 'h1', authority: 'Pharmacy Retail Drug Licence (Form 20/21)', certNo: 'KA-DL-20B-5541', dueDate: '2027-08-30', owner: 'Chief Pharmacist', status: 'Valid' },
+        { id: 'c7', hospitalId: 'h2', authority: 'MPCB Bio-Medical Waste Consent', certNo: 'MPCB-PUN-BMW-118', dueDate: '2027-04-12', owner: 'Hospital Administrator', status: 'Valid' }
+      ],
+      inventory: [
+        { id: 'inv1', hospitalId: 'h1', name: 'Nitrile Examination Gloves (Box of 100)', category: 'PPE & Consumables', unit: 'Boxes', stock: 18, reorder: 25, vendor: 'Medline India' },
+        { id: 'inv2', hospitalId: 'h1', name: 'BMW Colour-Coded Bags (Yellow/Red Roll)', category: 'Housekeeping & BMW', unit: 'Rolls', stock: 64, reorder: 20, vendor: 'BioSafe Supplies' },
+        { id: 'inv3', hospitalId: 'h1', name: 'Thermal ECG & Monitor Paper Rolls', category: 'Diagnostics Consumables', unit: 'Rolls', stock: 9, reorder: 15, vendor: 'BPL Medical' },
+        { id: 'inv4', hospitalId: 'h1', name: 'Hand Sanitizer 500ml Pump (70% IPA)', category: 'Infection Control', unit: 'Bottles', stock: 42, reorder: 20, vendor: 'MicroShield' },
+        { id: 'inv5', hospitalId: 'h2', name: 'Bicarbonate Dialysis Concentrate Can (10L)', category: 'Dialysis Supplies', unit: 'Cans', stock: 12, reorder: 18, vendor: 'Fresenius India' }
+      ],
+      aiDocs: [
+        {
+          id: 'doc1',
+          hospitalId: 'h1',
+          docType: 'Statutory Renewal Cover Letter',
+          title: 'PCPNDT & BMW Renewal Readiness Cover Note',
+          createdBy: 'Dr. Kavita Kulkarni',
+          createdAt: '2026-12-08',
+          content: 'To,\nThe District Appropriate Authority (PCPNDT) / KSPCB Regional Officer,\nBengaluru Urban.\n\nSubject: Application for Renewal of Registration – Arogya Multispecialty Hospital (Reg: KA-BLR-CEA-2024-8841)\n\nRespected Sir/Madam,\nWe hereby submit our annual compliance dossier, calibrated equipment log, and monthly Form-F audit summary for timely renewal. All records are maintained securely in accordance with statutory norms.\n\nSincerely,\nHospital Administrator\nArogya Multispecialty Hospital'
+        }
+      ]
+    };
+
+    // =========================================================================
+    // HELPER FUNCTIONS
+    // =========================================================================
+    const daysUntil = (dateStr) => {
+      if (!dateStr) return 999;
+      const diff = new Date(dateStr) - new Date('2026-12-09');
+      return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    };
+
+    const StatusBadge = ({ status }) => {
+      const map = {
+        'Active': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Valid': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Operational': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Completed': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Resolved': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Expiring Soon': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Service Due': 'bg-amber-50 text-amber-700 border-amber-200',
+        'In Progress': 'bg-sky-50 text-sky-700 border-sky-200',
+        'In Review': 'bg-sky-50 text-sky-700 border-sky-200',
+        'Pending': 'bg-gray-100 text-gray-700 border-gray-200',
+        'Open': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Expired': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Under Maintenance': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Urgent': 'bg-rose-100 text-rose-800 border-rose-200',
+        'High': 'bg-amber-100 text-amber-800 border-amber-200',
+        'Medium': 'bg-sky-100 text-sky-800 border-sky-200',
+        'Low': 'bg-gray-100 text-gray-700 border-gray-200'
+      };
+      return (
+        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${map[status] || 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+          {status}
+        </span>
+      );
+    };
+
+    // =========================================================================
+    // AI ADMINISTRATIVE DOCUMENT ENGINE (NON-CLINICAL ONLY)
+    // =========================================================================
+    const generateLocalAdminDoc = (docType, hospital, customNotes) => {
+      const today = '09 Dec 2026';
+      const header = `${hospital.name.toUpperCase()}\n${hospital.city}, ${hospital.state} | CEA Reg: ${hospital.ceaNo}\nDate: ${today}\n------------------------------------------------------------\n`;
+      const footer = `\n\n------------------------------------------------------------\nGenerated via ClinicPilot AI (Administrative Operations Assistant).\nNote: Non-clinical operational draft. Review by authorised Hospital Administrator required prior to release.`;
+
+      const templates = {
+        'Operational SOP Draft': `${header}STANDARD OPERATING PROCEDURE (SOP)\nTitle: ${customNotes || 'Front Office & Patient Waiting Area Management'}\nDocument ID: SOP-OPS-${Math.floor(100 + Math.random()*899)} | Version: 1.0\n\n1. PURPOSE\nTo ensure standardised, courteous, and audit-ready non-clinical operations across ${hospital.name}.\n\n2. SCOPE\nApplicable to all administrative, front-desk, and support personnel.\n\n3. PROCEDURE STEPS\n  3.1 Pre-shift readiness check 15 minutes prior to OPD/shift start.\n  3.2 Verify digital queue token display, drinking water, and wheelchair availability.\n  3.3 Capture DPDP Act 2023 registration consent notice at intake.\n  3.4 Escalate any delay exceeding 20 minutes to the Floor Coordinator.\n\n4. RECORDS & AUDIT\nDaily checklist sign-off to be logged in ClinicPilot AI at shift closure.${footer}`,
+
+        'AMC / Vendor Escalation & Renewal Letter': `${header}TO: Service & Maintenance Head (Biomedical / Facility Vendor)\nSUBJECT: Preventive Maintenance & AMC Renewal Notice – ${hospital.name}\n\nDear Partner,\nAs part of our NABH & statutory readiness program (${hospital.nabhStatus}), we are reviewing active Annual Maintenance Contracts (AMC/CMC) for critical facility assets.\n\nSpecific Context: ${customNotes || 'Upcoming quarterly calibration and preventive maintenance check'}\n\nKindly share:\n1. Certified calibration certificates traceable to NABL standards.\n2. Scheduled engineer visit window within 5 working days.\n3. Revised commercial quote with GST breakdown (GSTIN: ${hospital.gstin}).\n\nRegards,\nHospital Administrator\n${hospital.name}${footer}`,
+
+        'Patient Grievance Closure Letter': `${header}SUBJECT: Resolution Update for Feedback Reference\n\nDear Patient / Attendant,\nThank you for sharing your valuable feedback regarding ${customNotes || 'service turnaround time and facility amenities'} at ${hospital.name}.\n\nWe sincerely regret any inconvenience experienced. Our Operations Quality Team has reviewed the matter and implemented the following corrective actions:\n- Root-cause review completed with the concerned Department Head.\n- Floor monitoring checklist updated to prevent recurrence.\n\nWe remain committed to transparent, compassionate hospital operations.\n\nWarm regards,\nPatient Relations & Operations Desk\n${hospital.name}${footer}`,
+
+        'Staff Shift & Compliance Circular': `${header}INTERNAL ADMINISTRATIVE CIRCULAR\nTO: All Department Heads & Shift Supervisors\nSUBJECT: ${customNotes || 'Monthly Duty Roster Discipline & Statutory Register Audit'}\n\nPlease be advised of the following operational directives effective immediately:\n1. All shift handovers must be recorded in ClinicPilot AI 10 minutes before shift end.\n2. Bio-Medical Waste segregation bins and Fire Exit corridors must be verified daily.\n3. Staff credential renewals due within 30 days must be submitted to HR.\n\nIssued by:\nOffice of the Hospital Administrator\n${hospital.name}${footer}`,
+
+        'NABH & Statutory Readiness Summary': `${header}EXECUTIVE STATUTORY & QUALITY BRIEFING\nPrepared for: Hospital Owner / CEO\nFacility: ${hospital.name} (${hospital.facilityType} • ${hospital.beds} Beds)\n\nKey Focus Area: ${customNotes || 'Monthly compliance & operational KPI briefing'}\n\n1. Statutory Standing: Active monitoring of Clinical Establishments Act, PCB BMW Authorization, Fire NOC, AERB, and PCPNDT renewals.\n2. Operational Discipline: SOP checklists and biomedical AMC schedules tracked centrally.\n3. Data Privacy: DPDP Consent Officer (${hospital.dpdpOfficer}) designated for administrative records.${footer}`
+      };
+      return templates[docType] || templates['Operational SOP Draft'];
+    };
+
+    // =========================================================================
+    // LOGIN SCREEN COMPONENT
+    // =========================================================================
+    const LoginScreen = ({ hospitals, onLogin }) => {
+      const [selectedRole, setSelectedRole] = useState('hospital_owner');
+      const [selectedHospitalId, setSelectedHospitalId] = useState('h1');
+      const [email, setEmail] = useState('owner@arogyahospital.in');
+      const [password, setPassword] = useState('••••••••••••');
+
+      const roleDefaults = {
+        super_admin: { name: 'Arjun Mehta (Platform Super Admin)', email: 'superadmin@clinicpilot.ai' },
+        hospital_owner: { name: 'Dr. Kavita Kulkarni (Owner / CEO)', email: 'owner@arogyahospital.in' },
+        hospital_admin: { name: 'Rohan Deshmukh (Administrator)', email: 'admin@arogyahospital.in' },
+        department_head: { name: 'Sr. Anitha Nair (Dept Head – ICU)', email: 'anitha.icu@arogyahospital.in' },
+        staff_member: { name: 'Deepak Verma (Staff Member)', email: 'deepak.staff@arogyahospital.in' }
+      };
+
+      const handleRoleChange = (r) => {
+        setSelectedRole(r);
+        setEmail(roleDefaults[r].email);
+      };
+
+      const submitLogin = (e) => {
+        e.preventDefault();
+        onLogin({
+          name: roleDefaults[selectedRole].name,
+          email,
+          role: selectedRole,
+          hospitalId: selectedRole === 'super_admin' ? selectedHospitalId : selectedHospitalId,
+          deptId: selectedRole === 'department_head' ? 'd1' : null
+        });
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col lg:flex-row bg-slatebg">
+          {/* Left Hero */}
+          <div className="lg:w-1/2 bg-gradient-to-br from-apollo-900 via-apollo-600 to-apollo-500 text-white p-8 lg:p-14 flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-8">
+                <div className="w-11 h-11 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center border border-white/25">
+                  <Icon name="hospital" className="w-6 h-6 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-2xl font-bold tracking-tight">ClinicPilot AI</h1>
+                  <p className="text-xs text-apollo-100 uppercase tracking-wider">Smart Hospital Operations Assistant</p>
+                </div>
+              </div>
+
+              <h2 className="text-3xl lg:text-4xl font-bold leading-tight mb-4">
+                One central operations command centre for Indian healthcare facilities.
+              </h2>
+              <p className="text-apollo-100 text-base leading-relaxed mb-8">
+                Built for hospitals, nursing homes, clinics, diagnostic, dialysis, dental & physiotherapy centres. Streamline rosters, NABH SOPs, biomedical AMC alerts, compliance renewals, and AI admin documentation.
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                {[
+                  ['Tenant-Isolated Cloud DB', 'Row-level data separation per hospital'],
+                  ['India DPDP Act 2023 Ready', 'Data localization & consent governance'],
+                  ['Statutory Compliance Guard', 'CEA, BMW, Fire NOC, AERB & PCPNDT'],
+                  ['Non-Clinical AI Safety', 'Strictly operational & admin workflows']
+                ].map(([title, desc]) => (
+                  <div key={title} className="bg-white/10 border border-white/15 rounded-xl p-3.5">
+                    <div className="font-semibold text-white">{title}</div>
+                    <div className="text-xs text-apollo-100 mt-0.5">{desc}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-8 pt-6 border-t border-white/15 text-xs text-apollo-100 flex flex-wrap gap-4">
+              <span>ISO-27001 Architecture Pattern</span>
+              <span>•</span>
+              <span>AWS Mumbai (ap-south-1) Ready</span>
+              <span>•</span>
+              <span>Razorpay INR Billing Ready</span>
+            </div>
+          </div>
+
+          {/* Right Login Card */}
+          <div className="lg:w-1/2 flex items-center justify-center p-6 lg:p-12">
+            <form onSubmit={submitLogin} className="w-full max-w-md bg-white rounded-2xl shadow-lg border border-gray-200 p-8">
+              <div className="mb-6">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-apollo-600 bg-apollo-50 px-2.5 py-1 rounded-full mb-2">
+                  <Icon name="lock" className="w-3.5 h-3.5" /> Secure Role-Based Access
+                </span>
+                <h3 className="text-2xl font-bold text-gray-900">Sign in to Operations Hub</h3>
+                <p className="text-sm text-gray-500 mt-1">Select a role & facility to preview the live MVP workspace.</p>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1.5">User Role (RBAC Simulation)</label>
+                  <select
+                    value={selectedRole}
+                    onChange={(e) => handleRoleChange(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apollo-500"
+                  >
+                    {Object.entries(ROLES).map(([key, val]) => (
+                      <option key={key} value={key}>{val.label}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1.5">Healthcare Facility (Tenant)</label>
+                  <select
+                    value={selectedHospitalId}
+                    onChange={(e) => setSelectedHospitalId(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apollo-500"
+                  >
+                    {hospitals.map((h) => (
+                      <option key={h.id} value={h.id}>{h.name} ({h.city})</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1.5">Work Email</label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apollo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 uppercase mb-1.5">Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-apollo-500"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full bg-apollo-500 hover:bg-apollo-600 text-white font-semibold py-2.5 rounded-lg shadow-sm transition"
+                >
+                  Launch Operations Dashboard
+                </button>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-gray-100 text-xs text-gray-500 text-center">
+                MVP Demo Mode: Persistent browser storage enabled. Zero clinical decision-making included.
+              </div>
+            </form>
+          </div>
+        </div>
+      );
+    };
+
+    // =========================================================================
+    // MAIN APP SHELL & 10 MODULES
+    // =========================================================================
+    function App() {
+      const [db, setDb] = useState(() => {
+        try {
+          const saved = localStorage.getItem('clinicpilot_mvp_v1');
+          return saved ? JSON.parse(saved) : INITIAL_DATA;
+        } catch {
+          return INITIAL_DATA;
+        }
+      });
+
+      const [user, setUser] = useState(null);
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [mobileNavOpen, setMobileNavOpen] = useState(false);
+      const [toast, setToast] = useState(null);
+
+      // Persist changes automatically
+      useEffect(() => {
+        try {
+          localStorage.setItem('clinicpilot_mvp_v1', JSON.stringify(db));
+        } catch {}
+      }, [db]);
+
+      const notify = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(null), 3200);
+      };
+
+      const resetDemoData = () => {
+        localStorage.removeItem('clinicpilot_mvp_v1');
+        setDb(INITIAL_DATA);
+        notify('Sample Indian hospital dataset restored.');
+      };
+
+      // Active Tenant Context
+      const activeHospital = useMemo(
+        () => db.hospitals.find((h) => h.id === user?.hospitalId) || db.hospitals[0],
+        [db.hospitals, user]
+      );
+
+      const tenantDepts = useMemo(() => db.departments.filter((d) => d.hospitalId === activeHospital.id), [db.departments, activeHospital]);
+      const tenantStaff = useMemo(() => db.staff.filter((s) => s.hospitalId === activeHospital.id), [db.staff, activeHospital]);
+      const tenantRosters = useMemo(() => db.rosters.filter((r) => r.hospitalId === activeHospital.id), [db.rosters, activeHospital]);
+      const tenantTasks = useMemo(() => db.tasks.filter((t) => t.hospitalId === activeHospital.id), [db.tasks, activeHospital]);
+      const tenantSops = useMemo(() => db.sops.filter((s) => s.hospitalId === activeHospital.id), [db.sops, activeHospital]);
+      const tenantEquip = useMemo(() => db.equipment.filter((e) => e.hospitalId === activeHospital.id), [db.equipment, activeHospital]);
+      const tenantFeedback = useMemo(() => db.feedback.filter((f) => f.hospitalId === activeHospital.id), [db.feedback, activeHospital]);
+      const tenantCompliance = useMemo(() => db.compliance.filter((c) => c.hospitalId === activeHospital.id), [db.compliance, activeHospital]);
+      const tenantInventory = useMemo(() => db.inventory.filter((i) => i.hospitalId === activeHospital.id), [db.inventory, activeHospital]);
+      const tenantDocs = useMemo(() => db.aiDocs.filter((d) => d.hospitalId === activeHospital.id), [db.aiDocs, activeHospital]);
+
+      if (!user) {
+        return <LoginScreen hospitals={db.hospitals} onLogin={setUser} />;
+      }
+
+      const navItems = [
+        { id: 'dashboard', label: 'Command Dashboard', icon: 'dashboard' },
+        { id: 'hospitals', label: '1. Facility Profile', icon: 'hospital' },
+        { id: 'staff', label: '2. Depts & Staff', icon: 'users' },
+        { id: 'rosters', label: '3. Rosters & Tasks', icon: 'calendar' },
+        { id: 'sops', label: '4. SOPs & Checklists', icon: 'clipboard' },
+        { id: 'equipment', label: '5. Equipment & AMC', icon: 'wrench' },
+        { id: 'feedback', label: '6. Patient Feedback', icon: 'message' },
+        { id: 'compliance', label: '7. Compliance Calendar', icon: 'shield' },
+        { id: 'inventory', label: '8. Inventory & Stock', icon: 'box' },
+        { id: 'ai_docs', label: '9. AI Admin Docs', icon: 'sparkles' },
+        { id: 'reports', label: '10. Reports & Analytics', icon: 'chart' },
+        { id: 'billing', label: 'SaaS Subscription', icon: 'card', restricted: !hasPerm(user.role, 'billing') }
+      ];
+
+      // =======================================================================
+      // MODULE 0: COMMAND DASHBOARD
+      // =======================================================================
+      const DashboardView = () => {
+        const pendingTasks = tenantTasks.filter((t) => t.status !== 'Completed').length;
+        const serviceAlerts = tenantEquip.filter((e) => e.status !== 'Operational').length;
+        const complianceAlerts = tenantCompliance.filter((c) => c.status !== 'Valid').length;
+        const lowStock = tenantInventory.filter((i) => i.stock <= i.reorder).length;
+        const openFeedback = tenantFeedback.filter((f) => f.status !== 'Resolved').length;
+
+        const kpis = [
+          { label: 'Pending Ops Tasks', value: pendingTasks, sub: `${tenantTasks.length} total tasks`, color: 'text-apollo-600', bg: 'bg-apollo-50', tab: 'rosters' },
+          { label: 'Compliance Alerts', value: complianceAlerts, sub: 'Renewals due / expired', color: 'text-rose-600', bg: 'bg-rose-50', tab: 'compliance' },
+          { label: 'Equipment Service Due', value: serviceAlerts, sub: `${tenantEquip.length} registered assets`, color: 'text-amber-600', bg: 'bg-amber-50', tab: 'equipment' },
+          { label: 'Low Stock Alerts', value: lowStock, sub: 'Below reorder threshold', color: 'text-indigo-600', bg: 'bg-indigo-50', tab: 'inventory' }
+        ];
+
+        return (
+          <div className="space-y-6">
+            {/* Super Admin Multi-Tenant Overview Strip */}
+            {user.role === 'super_admin' && (
+              <div className="bg-apollo-900 text-white rounded-xl p-5 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <span className="text-xs uppercase tracking-wider text-apollo-100 font-semibold">Platform Super Admin View</span>
+                    <h3 className="text-lg font-bold mt-0.5">{db.hospitals.length} Active Healthcare Tenants Across India</h3>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {db.hospitals.map((h) => (
+                      <button
+                        key={h.id}
+                        onClick={() => setUser({ ...user, hospitalId: h.id })}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                          h.id === activeHospital.id ? 'bg-white text-apollo-900' : 'bg-white/15 text-white hover:bg-white/25'
+                        }`}
+                      >
+                        {h.name} ({h.plan})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Welcome Banner */}
+            <div className="bg-white rounded-xl border border-gray-200 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-xl font-bold text-gray-900">{activeHospital.name}</h2>
+                  <span className="text-xs font-semibold bg-apollo-50 text-apollo-600 px-2.5 py-0.5 rounded-full border border-apollo-100">
+                    {activeHospital.facilityType} • {activeHospital.plan} Plan
+                  </span>
+                </div>
+                <p className="text-sm text-gray-500 mt-1">
+                  {activeHospital.city}, {activeHospital.state} • NABH Status: <strong className="text-gray-700">{activeHospital.nabhStatus}</strong> • {activeHospital.beds > 0 ? `${activeHospital.beds} Beds` : 'Outpatient Centre'}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={() => setActiveTab('sops')} className="px-3.5 py-2 rounded-lg bg-apollo-50 text-apollo-600 text-xs font-semibold hover:bg-apollo-100">
+                  Run Daily Checklist
+                </button>
+                {hasPerm(user.role, 'ai_docs') && (
+                  <button onClick={() => setActiveTab('ai_docs')} className="px-3.5 py-2 rounded-lg bg-apollo-500 text-white text-xs font-semibold hover:bg-apollo-600">
+                    + AI Admin Document
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* KPI Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+              {kpis.map((k) => (
+                <div
+                  key={k.label}
+                  onClick={() => setActiveTab(k.tab)}
+                  className="bg-white rounded-xl border border-gray-200 p-5 cursor-pointer hover:border-apollo-500 transition shadow-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-gray-500 uppercase">{k.label}</span>
+                    <span className={`w-8 h-8 rounded-lg ${k.bg} ${k.color} flex items-center justify-center font-bold text-sm`}>!</span>
+                  </div>
+                  <div className={`text-3xl font-bold mt-2 ${k.color}`}>{k.value}</div>
+                  <div className="text-xs text-gray-500 mt-1">{k.sub}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Priority Action Columns */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Compliance & Equipment Priorities */}
+              <div className="bg-white rounded-xl border border-gray-200 p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-gray-900">Immediate Statutory & Equipment Alerts</h3>
+                  <button onClick={() => setActiveTab('compliance')} className="text-xs font-semibold text-apollo-600 hover:underline">View All</button>
+                </div>
+                <div className="space-y-3">
+                  {tenantCompliance.filter((c) => c.status !== 'Valid').map((c) => (
+                    <div key={c.id} className="flex items-center justify-between p-3 rounded-lg bg-gray-50 border border-gray-100">
+                      <div>
+                        <div className="text-sm font-semibold text-gray-800">{c.authority}</div>
+                        <div className="text-xs text-gray-500">Due: {c.dueDate} • Owner: {c.owner}</div>
+                      </div>
+                      <StatusBadge status={c.status} />
+                    </div>
+                  ))}
+                  {tenantEquip.filter((e) => e.status !== 'Operational').map((e) => (
+                    <div key={e.id} className="flex items-center justify-between p-3 rounded-lg bg-amber-50/50 border border-amber-100">
+                      <div>
+                        <div className="text-sm font-semibold text-gray-800">{e.name}</div>
+                        <div className="text-xs text-gray-500">{e.assetCode} • Service Due: {e.nextService}</div>
+                      </div>
+                      <StatusBadge status={e.status} />
+                    </div>
+                  ))}
+                  {complianceAlerts === 0 && serviceAlerts === 0 && (
+                    <p className="text-sm text-emerald-700 bg-emerald-50 p-3 rounded-lg">All statutory licences and equipment checks are up to date.</p>
+                  )}
+                </div>
+              </div>
+
+              {/* Today's Tasks & Feedback */}
+              <div className="bg-white rounded-xl border border-gray-200 p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-bold text-gray-900">Active Operational Tasks & Feedback ({openFeedback} open)</h3>
+                  <button onClick={() => setActiveTab('rosters')} className="text-xs font-semibold text-apollo-600 hover:underline">Manage</button>
+                </div>
+                <div className="space-y-3">
+                  {tenantTasks.slice(0, 4).map((t) => (
+                    <div key={t.id} className="flex items-start justify-between gap-3 p-3 rounded-lg bg-gray-50 border border-gray-100">
+                      <div>
+                        <div className="text-sm font-medium text-gray-800">{t.title}</div>
+                        <div className="text-xs text-gray-500 mt-0.5">Due: {t.due} • Priority: {t.priority}</div>
+                      </div>
+                      <StatusBadge status={t.status} />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 1: HOSPITAL REGISTRATION & PROFILE MANAGEMENT
+      // =======================================================================
+      const HospitalsView = () => {
+        const [showNew, setShowNew] = useState(false);
+        const [form, setForm] = useState({
+          name: '', facilityType: 'Clinic', city: '', state: 'Maharashtra',
+          beds: 0, ceaNo: '', gstin: '', nabhStatus: 'Preparing', dpdpOfficer: '', dpdpEmail: ''
+        });
+        const [editProfile, setEditProfile] = useState({ ...activeHospital });
+
+        useEffect(() => { setEditProfile({ ...activeHospital }); }, [activeHospital.id]);
+
+        const saveCurrentProfile = (e) => {
+          e.preventDefault();
+          setDb((prev) => ({
+            ...prev,
+            hospitals: prev.hospitals.map((h) => (h.id === editProfile.id ? editProfile : h))
+          }));
+          notify('Facility profile & DPDP officer details updated.');
+        };
+
+        const registerFacility = (e) => {
+          e.preventDefault();
+          const newId = 'h' + Date.now();
+          const newHosp = { ...form, id: newId, beds: Number(form.beds), plan: 'Basic', status: 'Active' };
+          setDb((prev) => ({ ...prev, hospitals: [...prev.hospitals, newHosp] }));
+          setShowNew(false);
+          setForm({ name: '', facilityType: 'Clinic', city: '', state: 'Maharashtra', beds: 0, ceaNo: '', gstin: '', nabhStatus: 'Preparing', dpdpOfficer: '', dpdpEmail: '' });
+          if (user.role === 'super_admin') {
+            setUser({ ...user, hospitalId: newId });
+          }
+          notify(`Registered "${newHosp.name}" with isolated tenant workspace!`);
+        };
+
+        const canEdit = hasPerm(user.role, 'hospital_edit');
+
+        return (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">Hospital Registration & Profile</h2>
+                <p className="text-sm text-gray-500">Manage statutory registration, facility capacity, and DPDP Act 2023 privacy officer.</p>
+              </div>
+              {canEdit && (
+                <button onClick={() => setShowNew(!showNew)} className="inline-flex items-center gap-1.5 bg-apollo-500 hover:bg-apollo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+                  <Icon name="plus" className="w-4 h-4" /> Register New Facility
+                </button>
+              )}
+            </div>
+
+            {showNew && (
+              <form onSubmit={registerFacility} className="bg-white rounded-xl border-2 border-apollo-200 p-6 space-y-4">
+                <h3 className="font-bold text-apollo-900">Register New Healthcare Facility (New Isolated Tenant)</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <input required placeholder="Facility Name *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <select value={form.facilityType} onChange={(e) => setForm({ ...form, facilityType: e.target.value })} className="border rounded-lg px-3 py-2 text-sm">
+                    {['Hospital', 'Nursing Home', 'Clinic', 'Diagnostic Centre', 'Dialysis Centre', 'Dental Centre', 'Physiotherapy Centre'].map((t) => <option key={t}>{t}</option>)}
+                  </select>
+                  <input required placeholder="City *" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <input required placeholder="State *" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <input type="number" placeholder="Bed Count (0 if OPD)" value={form.beds} onChange={(e) => setForm({ ...form, beds: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <input placeholder="CEA / Nursing Home Reg No." value={form.ceaNo} onChange={(e) => setForm({ ...form, ceaNo: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <input placeholder="GSTIN" value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <input placeholder="DPDP Privacy Officer Name" value={form.dpdpOfficer} onChange={(e) => setForm({ ...form, dpdpOfficer: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <input type="email" placeholder="DPDP Officer Email" value={form.dpdpEmail} onChange={(e) => setForm({ ...form, dpdpEmail: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                </div>
+                <div className="flex gap-2">
+                  <button type="submit" className="bg-apollo-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Create Tenant Workspace</button>
+                  <button type="button" onClick={() => setShowNew(false)} className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg text-sm">Cancel</button>
+                </div>
+              </form>
+            )}
+
+            <form onSubmit={saveCurrentProfile} className="bg-white rounded-xl border border-gray-200 p-6 space-y-5">
+              <div className="flex items-center justify-between border-b pb-3">
+                <h3 className="font-bold text-gray-900">Active Facility Profile</h3>
+                <span className="text-xs text-gray-500">Tenant ID: {activeHospital.id}</span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">Facility Name</label>
+                  <input disabled={!canEdit} value={editProfile.name} onChange={(e) => setEditProfile({ ...editProfile, name: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">Facility Category</label>
+                  <select disabled={!canEdit} value={editProfile.facilityType} onChange={(e) => setEditProfile({ ...editProfile, facilityType: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50">
+                    {['Hospital', 'Nursing Home', 'Clinic', 'Diagnostic Centre', 'Dialysis Centre', 'Dental Centre', 'Physiotherapy Centre'].map((t) => <option key={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">NABH / Quality Status</label>
+                  <select disabled={!canEdit} value={editProfile.nabhStatus} onChange={(e) => setEditProfile({ ...editProfile, nabhStatus: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50">
+                    {['Not Applied', 'Preparing', 'Entry-Level Certified', 'Full NABH Accredited'].map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">City & State</label>
+                  <input disabled={!canEdit} value={`${editProfile.city}, ${editProfile.state}`} onChange={(e) => {
+                    const [c, ...rest] = e.target.value.split(',');
+                    setEditProfile({ ...editProfile, city: c?.trim() || '', state: rest.join(',').trim() });
+                  }} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">Sanctioned Beds</label>
+                  <input type="number" disabled={!canEdit} value={editProfile.beds} onChange={(e) => setEditProfile({ ...editProfile, beds: Number(e.target.value) })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">CEA / Clinical Establishment Reg.</label>
+                  <input disabled={!canEdit} value={editProfile.ceaNo} onChange={(e) => setEditProfile({ ...editProfile, ceaNo: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">GSTIN</label>
+                  <input disabled={!canEdit} value={editProfile.gstin} onChange={(e) => setEditProfile({ ...editProfile, gstin: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">DPDP Act Data Protection Officer</label>
+                  <input disabled={!canEdit} value={editProfile.dpdpOfficer} onChange={(e) => setEditProfile({ ...editProfile, dpdpOfficer: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50" />
+                </div>
+                <div>
+                  <label className="text-xs font-semibold text-gray-600">DPDP Officer Email</label>
+                  <input disabled={!canEdit} value={editProfile.dpdpEmail} onChange={(e) => setEditProfile({ ...editProfile, dpdpEmail: e.target.value })} className="mt-1 w-full border rounded-lg px-3 py-2 text-sm disabled:bg-gray-50" />
+                </div>
+              </div>
+              {canEdit && (
+                <button type="submit" className="bg-apollo-500 hover:bg-apollo-600 text-white px-5 py-2 rounded-lg text-sm font-semibold">
+                  Save Facility Profile
+                </button>
+              )}
+            </form>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 2: DEPARTMENT & STAFF MANAGEMENT
+      // =======================================================================
+      const StaffView = () => {
+        const [deptForm, setDeptForm] = useState({ name: '', head: '', floor: '' });
+        const [staffForm, setStaffForm] = useState({ name: '', deptId: tenantDepts[0]?.id || '', designation: '', phone: '', shift: 'Morning', credExpiry: '2027-12-31' });
+        const canManage = hasPerm(user.role, 'staff_manage');
+
+        const addDept = (e) => {
+          e.preventDefault();
+          setDb((prev) => ({
+            ...prev,
+            departments: [...prev.departments, { id: 'd' + Date.now(), hospitalId: activeHospital.id, ...deptForm }]
+          }));
+          setDeptForm({ name: '', head: '', floor: '' });
+          notify('Department created.');
+        };
+
+        const addStaff = (e) => {
+          e.preventDefault();
+          setDb((prev) => ({
+            ...prev,
+            staff: [...prev.staff, { id: 's' + Date.now(), hospitalId: activeHospital.id, ...staffForm, status: 'Active' }]
+          }));
+          setStaffForm({ name: '', deptId: tenantDepts[0]?.id || '', designation: '', phone: '', shift: 'Morning', credExpiry: '2027-12-31' });
+          notify('Staff member added to directory.');
+        };
+
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">Department & Staff Management</h2>
+              <p className="text-sm text-gray-500">Organise hospital units, department heads, shift preferences, and staff credential validity.</p>
+            </div>
+
+            {/* Departments Grid */}
+            <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+              <h3 className="font-bold text-gray-900">Hospital Departments ({tenantDepts.length})</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {tenantDepts.map((d) => (
+                  <div key={d.id} className="p-3.5 rounded-lg border border-gray-200 bg-slatebg">
+                    <div className="font-semibold text-gray-900 text-sm">{d.name}</div>
+                    <div className="text-xs text-gray-600 mt-1">Head: {d.head}</div>
+                    <div className="text-xs text-gray-500">{d.floor}</div>
+                  </div>
+                ))}
+              </div>
+              {canManage && (
+                <form onSubmit={addDept} className="grid grid-cols-1 sm:grid-cols-4 gap-2 pt-3 border-t">
+                  <input required placeholder="New Department Name" value={deptForm.name} onChange={(e) => setDeptForm({ ...deptForm, name: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <input required placeholder="Department Head" value={deptForm.head} onChange={(e) => setDeptForm({ ...deptForm, head: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <input required placeholder="Floor / Wing" value={deptForm.floor} onChange={(e) => setDeptForm({ ...deptForm, floor: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <button type="submit" className="bg-apollo-500 text-white rounded-lg px-4 py-2 text-sm font-semibold hover:bg-apollo-600">+ Add Department</button>
+                </form>
+              )}
+            </div>
+
+            {/* Staff Directory */}
+            <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+              <h3 className="font-bold text-gray-900">Staff Directory ({tenantStaff.length})</h3>
+              {canManage && (
+                <form onSubmit={addStaff} className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2 bg-gray-50 p-3 rounded-lg border">
+                  <input required placeholder="Full Name *" value={staffForm.name} onChange={(e) => setStaffForm({ ...staffForm, name: e.target.value })} className="border rounded-lg px-3 py-2 text-sm bg-white" />
+                  <select value={staffForm.deptId} onChange={(e) => setStaffForm({ ...staffForm, deptId: e.target.value })} className="border rounded-lg px-3 py-2 text-sm bg-white">
+                    {tenantDepts.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                  <input required placeholder="Designation *" value={staffForm.designation} onChange={(e) => setStaffForm({ ...staffForm, designation: e.target.value })} className="border rounded-lg px-3 py-2 text-sm bg-white" />
+                  <input placeholder="Phone (+91)" value={staffForm.phone} onChange={(e) => setStaffForm({ ...staffForm, phone: e.target.value })} className="border rounded-lg px-3 py-2 text-sm bg-white" />
+                  <input type="date" value={staffForm.credExpiry} onChange={(e) => setStaffForm({ ...staffForm, credExpiry: e.target.value })} className="border rounded-lg px-3 py-2 text-sm bg-white" title="Credential / Council Reg Expiry" />
+                  <button type="submit" className="bg-apollo-500 text-white rounded-lg px-3 py-2 text-sm font-semibold hover:bg-apollo-600">+ Add Staff</button>
+                </form>
+              )}
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm text-left">
+                  <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                    <tr>
+                      <th className="p-3">Staff Name</th>
+                      <th className="p-3">Department</th>
+                      <th className="p-3">Designation</th>
+                      <th className="p-3">Shift Pref</th>
+                      <th className="p-3">Reg/Cred Expiry</th>
+                      <th className="p-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {tenantStaff.map((s) => {
+                      const dept = tenantDepts.find((d) => d.id === s.deptId)?.name || 'General';
+                      const credDays = daysUntil(s.credExpiry);
+                      return (
+                        <tr key={s.id} className="hover:bg-gray-50">
+                          <td className="p-3 font-medium text-gray-900">{s.name}<div className="text-xs text-gray-500">{s.phone}</div></td>
+                          <td className="p-3 text-gray-700">{dept}</td>
+                          <td className="p-3 text-gray-700">{s.designation}</td>
+                          <td className="p-3 text-gray-700">{s.shift}</td>
+                          <td className="p-3">
+                            <span className={credDays <= 30 ? 'text-rose-600 font-semibold' : 'text-gray-700'}>
+                              {s.credExpiry} {credDays <= 30 ? `(${credDays}d)` : ''}
+                            </span>
+                          </td>
+                          <td className="p-3"><StatusBadge status={s.status} /></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 3: STAFF DUTY ROSTERS & TASK ALLOCATION
+      // =======================================================================
+      const RostersView = () => {
+        const [rosterForm, setRosterForm] = useState({ staffId: tenantStaff[0]?.id || '', date: '2026-12-09', shift: 'Morning (7AM-3PM)', station: '' });
+        const [taskForm, setTaskForm] = useState({ title: '', staffId: tenantStaff[0]?.id || '', priority: 'Medium', due: '2026-12-10' });
+        const canManage = hasPerm(user.role, 'roster_manage');
+
+        const addRoster = (e) => {
+          e.preventDefault();
+          setDb((prev) => ({
+            ...prev,
+            rosters: [...prev.rosters, { id: 'r' + Date.now(), hospitalId: activeHospital.id, ...rosterForm }]
+          }));
+          setRosterForm({ ...rosterForm, station: '' });
+          notify('Duty shift assigned.');
+        };
+
+        const addTask = (e) => {
+          e.preventDefault();
+          setDb((prev) => ({
+            ...prev,
+            tasks: [...prev.tasks, { id: 't' + Date.now(), hospitalId: activeHospital.id, ...taskForm, status: 'Pending' }]
+          }));
+          setTaskForm({ ...taskForm, title: '' });
+          notify('Operational task allocated.');
+        };
+
+        const cycleTaskStatus = (taskId) => {
+          const nextMap = { 'Pending': 'In Progress', 'In Progress': 'Completed', 'Completed': 'Pending' };
+          setDb((prev) => ({
+            ...prev,
+            tasks: prev.tasks.map((t) => (t.id === taskId ? { ...t, status: nextMap[t.status] } : t))
+          }));
+        };
+
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">Staff Duty Rosters & Task Allocation</h2>
+              <p className="text-sm text-gray-500">Coordinate shift coverage across wards/counters and track daily operational task completion.</p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Duty Roster */}
+              <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+                <h3 className="font-bold text-gray-900">Active Duty Roster</h3>
+                {canManage && (
+                  <form onSubmit={addRoster} className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-gray-50 p-3 rounded-lg border">
+                    <select value={rosterForm.staffId} onChange={(e) => setRosterForm({ ...rosterForm, staffId: e.target.value })} className="border rounded-lg px-2.5 py-2 text-sm bg-white">
+                      {tenantStaff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                    </select>
+                    <input type="date" value={rosterForm.date} onChange={(e) => setRosterForm({ ...rosterForm, date: e.target.value })} className="border rounded-lg px-2.5 py-2 text-sm bg-white" />
+                    <select value={rosterForm.shift} onChange={(e) => setRosterForm({ ...rosterForm, shift: e.target.value })} className="border rounded-lg px-2.5 py-2 text-sm bg-white">
+                      {['Morning (7AM-3PM)', 'Evening (3PM-11PM)', 'Night (11PM-7AM)', 'General (9AM-6PM)', 'On-Call'].map((sh) => <option key={sh}>{sh}</option>)}
+                    </select>
+                    <div className="flex gap-2">
+                      <input required placeholder="Ward / Desk" value={rosterForm.station} onChange={(e) => setRosterForm({ ...rosterForm, station: e.target.value })} className="w-full border rounded-lg px-2.5 py-2 text-sm bg-white" />
+                      <button type="submit" className="bg-apollo-500 text-white px-3 rounded-lg text-xs font-semibold whitespace-nowrap">+ Assign</button>
+                    </div>
+                  </form>
+                )}
+                <div className="space-y-2.5">
+                  {tenantRosters.map((r) => {
+                    const person = tenantStaff.find((s) => s.id === r.staffId);
+                    return (
+                      <div key={r.id} className="p-3 rounded-lg border border-gray-100 bg-slatebg flex items-center justify-between">
+                        <div>
+                          <div className="font-semibold text-sm text-gray-900">{person?.name || 'Staff'} <span className="text-xs font-normal text-gray-500">({person?.designation})</span></div>
+                          <div className="text-xs text-gray-600 mt-0.5">{r.date} • {r.station}</div>
+                        </div>
+                        <span className="text-xs font-semibold bg-apollo-50 text-apollo-700 px-2.5 py-1 rounded-md border border-apollo-100">{r.shift}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Task Allocation */}
+              <div className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+                <h3 className="font-bold text-gray-900">Operational Tasks (Click status to update)</h3>
+                {canManage && (
+                  <form onSubmit={addTask} className="space-y-2 bg-gray-50 p-3 rounded-lg border">
+                    <input required placeholder="Task description (non-clinical operational task) *" value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm bg-white" />
+                    <div className="grid grid-cols-3 gap-2">
+                      <select value={taskForm.staffId} onChange={(e) => setTaskForm({ ...taskForm, staffId: e.target.value })} className="border rounded-lg px-2 py-2 text-sm bg-white">
+                        {tenantStaff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                      </select>
+                      <select value={taskForm.priority} onChange={(e) => setTaskForm({ ...taskForm, priority: e.target.value })} className="border rounded-lg px-2 py-2 text-sm bg-white">
+                        {['Low', 'Medium', 'High', 'Urgent'].map((p) => <option key={p}>{p}</option>)}
+                      </select>
+                      <button type="submit" className="bg-apollo-500 text-white rounded-lg px-3 py-2 text-xs font-semibold">+ Allocate Task</button>
+                    </div>
+                  </form>
+                )}
+                <div className="space-y-2.5">
+                  {tenantTasks.map((t) => {
+                    const assignee = tenantStaff.find((s) => s.id === t.staffId)?.name || 'Team';
+                    return (
+                      <div key={t.id} className="p-3 rounded-lg border border-gray-100 flex items-start justify-between gap-3 hover:bg-gray-50">
+                        <div>
+                          <div className={`text-sm font-medium ${t.status === 'Completed' ? 'line-through text-gray-400' : 'text-gray-900'}`}>{t.title}</div>
+                          <div className="text-xs text-gray-500 mt-1">Assigned: {assignee} • Due: {t.due} • <StatusBadge status={t.priority} /></div>
+                        </div>
+                        <button onClick={() => cycleTaskStatus(t.id)} title="Click to toggle status" className="shrink-0">
+                          <StatusBadge status={t.status} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 4: DIGITAL SOP LIBRARY & OPERATIONAL CHECKLISTS
+      // =======================================================================
+      const SopsView = () => {
+        const [activeSopId, setActiveSopId] = useState(tenantSops[0]?.id || null);
+        const [checks, setChecks] = useState({});
+        const [newSop, setNewSop] = useState({ code: '', title: '', category: 'Infection Control', itemsText: '' });
+        const [showCreate, setShowCreate] = useState(false);
+
+        const selectedSop = tenantSops.find((s) => s.id === activeSopId) || tenantSops[0];
+
+        const toggleCheck = (sopId, idx) => {
+          setChecks((prev) => ({
+            ...prev,
+            [`${sopId}-${idx}`]: !prev[`${sopId}-${idx}`]
+          }));
+        };
+
+        const submitChecklistRun = () => {
+          if (!selectedSop) return;
+          const total = selectedSop.items.length;
+          const done = selectedSop.items.filter((_, idx) => checks[`${selectedSop.id}-${idx}`]).length;
+          const pct = Math.round((done / total) * 100);
+          setDb((prev) => ({
+            ...prev,
+            sops: prev.sops.map((s) =>
+              s.id === selectedSop.id ? { ...s, lastRun: `2026-12-09 (${pct}% by ${user.name.split('(')[0].trim()})` } : s
+            )
+          }));
+          notify(`Checklist signed off at ${pct}% completion!`);
+        };
+
+        const createSop = (e) => {
+          e.preventDefault();
+          const items = newSop.itemsText.split('\n').map((l) => l.trim()).filter(Boolean);
+          const created = {
+            id: 'sop' + Date.now(),
+            hospitalId: activeHospital.id,
+            code: newSop.code || 'SOP-OPS-NEW',
+            title: newSop.title,
+            category: newSop.category,
+            version: 'v1.0',
+            items: items.length ? items : ['Verify shift readiness', 'Sign operational log'],
+            lastRun: 'Not run yet'
+          };
+          setDb((prev) => ({ ...prev, sops: [...prev.sops, created] }));
+          setActiveSopId(created.id);
+          setShowCreate(false);
+          setNewSop({ code: '', title: '', category: 'Infection Control', itemsText: '' });
+          notify('New Digital SOP published to library.');
+        };
+
+        return (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">Digital SOP Library & Operational Checklists</h2>
+                <p className="text-sm text-gray-500">NABH-aligned standard operating procedures with live shift checklist sign-offs.</p>
+              </div>
+              {hasPerm(user.role, 'sop_manage') && (
+                <button onClick={() => setShowCreate(!showCreate)} className="bg-apollo-500 hover:bg-apollo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">
+                  + Add New SOP
+                </button>
+              )}
+            </div>
+
+            {showCreate && (
+              <form onSubmit={createSop} className="bg-white rounded-xl border-2 border-apollo-200 p-5 space-y-3">
+                <h3 className="font-bold text-gray-900">Create Digital SOP & Checklist</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <input required placeholder="SOP Code (e.g. SOP-OPD-04)" value={newSop.code} onChange={(e) => setNewSop({ ...newSop, code: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <input required placeholder="SOP Title *" value={newSop.title} onChange={(e) => setNewSop({ ...newSop, title: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                  <select value={newSop.category} onChange={(e) => setNewSop({ ...newSop, category: e.target.value })} className="border rounded-lg px-3 py-2 text-sm">
+                    {['Infection Control', 'Facility Safety', 'Patient Experience', 'Dialysis Ops', 'Front Office'].map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                </div>
+                <textarea rows={3} placeholder="Enter checklist steps (one step per line)..." value={newSop.itemsText} onChange={(e) => setNewSop({ ...newSop, itemsText: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" />
+                <div className="flex gap-2">
+                  <button type="submit" className="bg-apollo-500 text-white px-4 py-2 rounded-lg text-sm font-semibold">Publish SOP</button>
+                  <button type="button" onClick={() => setShowCreate(false)} className="bg-gray-100 px-4 py-2 rounded-lg text-sm">Cancel</button>
+                </div>
+              </form>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* SOP List */}
+              <div className="space-y-2.5">
+                {tenantSops.map((s) => (
+                  <div
+                    key={s.id}
+                    onClick={() => setActiveSopId(s.id)}
+                    className={`p-4 rounded-xl border cursor-pointer transition ${
+                      selectedSop?.id === s.id ? 'bg-apollo-50 border-apollo-500 shadow-sm' : 'bg-white border-gray-200 hover:border-apollo-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-semibold text-apollo-600 mb-1">
+                      <span>{s.code} • {s.version}</span>
+                      <span>{s.category}</span>
+                    </div>
+                    <div className="font-bold text-gray-900 text-sm">{s.title}</div>
+                    <div className="text-xs text-gray-500 mt-1.5">Last Run: {s.lastRun}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Checklist Runner */}
+              <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-6">
+                {selectedSop ? (
+                  <div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b">
+                      <div>
+                        <span className="text-xs font-semibold text-apollo-600 uppercase">{selectedSop.code} • {selectedSop.category}</span>
+                        <h3 className="text-lg font-bold text-gray-900">{selectedSop.title}</h3>
+                      </div>
+                      <span className="text-xs bg-gray-100 px-2.5 py-1 rounded-md text-gray-600">Last: {selectedSop.lastRun}</span>
+                    </div>
+
+                    <div className="my-5 space-y-3">
+                      {selectedSop.items.map((item, idx) => {
+                        const checked = !!checks[`${selectedSop.id}-${idx}`];
+                        return (
+                          <label key={idx} className={`flex items-start gap-3 p-3.5 rounded-lg border cursor-pointer transition ${checked ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200'}`}>
+                            <input type="checkbox" checked={checked} onChange={() => toggleCheck(selectedSop.id, idx)} className="mt-1 h-4 w-4 text-apollo-500 rounded" />
+                            <span className={`text-sm ${checked ? 'text-emerald-900 font-medium' : 'text-gray-800'}`}>{item}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+
+                    <button onClick={submitChecklistRun} className="bg-apollo-500 hover:bg-apollo-600 text-white px-5 py-2.5 rounded-lg text-sm font-semibold">
+                      Sign Off & Log Checklist Run
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-sm text-gray-500">No SOPs added for this facility yet.</p>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 5: MEDICAL EQUIPMENT MAINTENANCE & SERVICE REMINDERS
+      // =======================================================================
+      const EquipmentView = () => {
+        const [eqForm, setEqForm] = useState({ name: '', assetCode: '', vendor: '', amcType: 'AMC', nextService: '2027-03-01' });
+
+        const addEq = (e) => {
+          e.preventDefault();
+          setDb((prev) => ({
+            ...prev,
+            equipment: [...prev.equipment, { id: 'eq' + Date.now(), hospitalId: activeHospital.id, ...eqForm, status: 'Operational' }]
+          }));
+          setEqForm({ name: '', assetCode: '', vendor: '', amcType: 'AMC', nextService: '2027-03-01' });
+          notify('Medical equipment added to asset register.');
+        };
+
+        const markServiced = (id) => {
+          setDb((prev) => ({
+            ...prev,
+            equipment: prev.equipment.map((eq) =>
+              eq.id === id ? { ...eq, status: 'Operational', nextService: '2027-06-09' } : eq
+            )
+          }));
+          notify('Preventive service logged. Next due date extended by 6 months.');
+        };
+
+        const reportIssue = (id) => {
+          setDb((prev) => ({
+            ...prev,
+            equipment: prev.equipment.map((eq) => (eq.id === id ? { ...eq, status: 'Under Maintenance' } : eq))
+          }));
+          notify('Breakdown flagged for Biomedical Engineer / AMC Vendor.');
+        };
+
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">Medical Equipment Maintenance & AMC Reminders</h2>
+              <p className="text-sm text-gray-500">Track preventive maintenance, calibration schedules, and AMC/CMC service vendors.</p>
+            </div>
+
+            {hasPerm(user.role, 'equipment_manage') && (
+              <form onSubmit={addEq} className="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                <input required placeholder="Equipment Name *" value={eqForm.name} onChange={(e) => setEqForm({ ...eqForm, name: e.target.value })} className="border rounded-lg px-3 py-2 text-sm lg:col-span-2" />
+                <input required placeholder="Asset Code *" value={eqForm.assetCode} onChange={(e) => setEqForm({ ...eqForm, assetCode: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                <input required placeholder="AMC Vendor *" value={eqForm.vendor} onChange={(e) => setEqForm({ ...eqForm, vendor: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                <input type="date" value={eqForm.nextService} onChange={(e) => setEqForm({ ...eqForm, nextService: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                <button type="submit" className="bg-apollo-500 text-white rounded-lg px-3 py-2 text-sm font-semibold hover:bg-apollo-600">+ Add Asset</button>
+              </form>
+            )}
+
+            <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                  <tr>
+                    <th className="p-3.5">Asset & Code</th>
+                    <th className="p-3.5">AMC / CMC Vendor</th>
+                    <th className="p-3.5">Next Service Due</th>
+                    <th className="p-3.5">Status</th>
+                    <th className="p-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {tenantEquip.map((eq) => {
+                    const days = daysUntil(eq.nextService);
+                    return (
+                      <tr key={eq.id} className="hover:bg-gray-50">
+                        <td className="p-3.5 font-medium text-gray-900">{eq.name}<div className="text-xs text-gray-500">{eq.assetCode} • {eq.amcType}</div></td>
+                        <td className="p-3.5 text-gray-700">{eq.vendor}</td>
+                        <td className="p-3.5">
+                          <span className={days <= 10 ? 'text-rose-600 font-semibold' : 'text-gray-700'}>
+                            {eq.nextService} ({days < 0 ? `${Math.abs(days)}d overdue` : `in ${days}d`})
+                          </span>
+                        </td>
+                        <td className="p-3.5"><StatusBadge status={eq.status} /></td>
+                        <td className="p-3.5 text-right space-x-2 whitespace-nowrap">
+                          <button onClick={() => markServiced(eq.id)} className="text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded">Log Service</button>
+                          <button onClick={() => reportIssue(eq.id)} className="text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded">Report Issue</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 6: PATIENT FEEDBACK & COMPLAINT TRACKING (NON-CLINICAL)
+      // =======================================================================
+      const FeedbackView = () => {
+        const [fbForm, setFbForm] = useState({ name: '', category: 'Waiting Time', rating: 4, summary: '' });
+
+        const addFeedback = (e) => {
+          e.preventDefault();
+          setDb((prev) => ({
+            ...prev,
+            feedback: [{
+              id: 'fb' + Date.now(),
+              hospitalId: activeHospital.id,
+              ref: 'FB-2026-' + Math.floor(200 + Math.random() * 799),
+              ...fbForm,
+              rating: Number(fbForm.rating),
+              status: 'Open',
+              action: '',
+              date: '2026-12-09'
+            }, ...prev.feedback]
+          }));
+          setFbForm({ name: '', category: 'Waiting Time', rating: 4, summary: '' });
+          notify('Patient service feedback logged.');
+        };
+
+        const resolveFeedback = (id) => {
+          const note = prompt('Enter corrective action taken (non-clinical):', 'Coordinated with department supervisor and resolved.');
+          if (note === null) return;
+          setDb((prev) => ({
+            ...prev,
+            feedback: prev.feedback.map((f) => (f.id === id ? { ...f, status: 'Resolved', action: note } : f))
+          }));
+          notify('Feedback marked as Resolved.');
+        };
+
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">Patient Feedback & Complaint Tracking</h2>
+              <p className="text-sm text-gray-500">Monitor non-clinical service experience (wait times, housekeeping, billing clarity, staff courtesy).</p>
+            </div>
+
+            <form onSubmit={addFeedback} className="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              <input required placeholder="Patient / Attendant Name *" value={fbForm.name} onChange={(e) => setFbForm({ ...fbForm, name: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+              <select value={fbForm.category} onChange={(e) => setFbForm({ ...fbForm, category: e.target.value })} className="border rounded-lg px-3 py-2 text-sm">
+                {['Waiting Time', 'Housekeeping', 'Billing Transparency', 'Staff Courtesy', 'Facility Amenities'].map((c) => <option key={c}>{c}</option>)}
+              </select>
+              <select value={fbForm.rating} onChange={(e) => setFbForm({ ...fbForm, rating: e.target.value })} className="border rounded-lg px-3 py-2 text-sm">
+                {[5, 4, 3, 2, 1].map((r) => <option key={r} value={r}>{r} / 5 Rating</option>)}
+              </select>
+              <input required placeholder="Summary of feedback *" value={fbForm.summary} onChange={(e) => setFbForm({ ...fbForm, summary: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+              <button type="submit" className="bg-apollo-500 text-white rounded-lg px-3 py-2 text-sm font-semibold hover:bg-apollo-600">+ Log Feedback</button>
+            </form>
+
+            <div className="space-y-3">
+              {tenantFeedback.map((f) => (
+                <div key={f.id} className="bg-white rounded-xl border border-gray-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-bold text-apollo-600">{f.ref}</span>
+                      <span className="font-bold text-gray-900 text-sm">{f.name}</span>
+                      <span className="text-xs bg-gray-100 px-2 py-0.5 rounded text-gray-600">{f.category} • {f.rating}/5 ★</span>
+                      <StatusBadge status={f.status} />
+                    </div>
+                    <p className="text-sm text-gray-700">{f.summary}</p>
+                    {f.action && <p className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded inline-block">Action: {f.action}</p>}
+                  </div>
+                  {f.status !== 'Resolved' && hasPerm(user.role, 'feedback_resolve') && (
+                    <button onClick={() => resolveFeedback(f.id)} className="shrink-0 bg-apollo-50 text-apollo-700 hover:bg-apollo-100 px-3.5 py-2 rounded-lg text-xs font-semibold">
+                      Mark Resolved
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 7: COMPLIANCE CALENDAR & RENEWAL REMINDERS (INDIA)
+      // =======================================================================
+      const ComplianceView = () => {
+        const [compForm, setCompForm] = useState({ authority: '', certNo: '', dueDate: '2027-06-01', owner: 'Hospital Administrator' });
+
+        const addCompliance = (e) => {
+          e.preventDefault();
+          const days = daysUntil(compForm.dueDate);
+          const status = days < 0 ? 'Expired' : days <= 45 ? 'Expiring Soon' : 'Valid';
+          setDb((prev) => ({
+            ...prev,
+            compliance: [...prev.compliance, { id: 'c' + Date.now(), hospitalId: activeHospital.id, ...compForm, status }]
+          }));
+          setCompForm({ authority: '', certNo: '', dueDate: '2027-06-01', owner: 'Hospital Administrator' });
+          notify('Statutory licence added to compliance calendar.');
+        };
+
+        const renewRecord = (id) => {
+          setDb((prev) => ({
+            ...prev,
+            compliance: prev.compliance.map((c) => (c.id === id ? { ...c, dueDate: '2027-12-31', status: 'Valid' } : c))
+          }));
+          notify('Renewal recorded! Certificate validity updated to 2027-12-31.');
+        };
+
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">Indian Healthcare Compliance Calendar</h2>
+              <p className="text-sm text-gray-500">Track CEA, State PCB Bio-Medical Waste, Fire NOC, AERB, PCPNDT, and Drug Licence renewals.</p>
+            </div>
+
+            {hasPerm(user.role, 'compliance_manage') && (
+              <form onSubmit={addCompliance} className="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+                <input required placeholder="Licence / Authority Name *" value={compForm.authority} onChange={(e) => setCompForm({ ...compForm, authority: e.target.value })} className="border rounded-lg px-3 py-2 text-sm lg:col-span-2" />
+                <input required placeholder="Certificate / Reg No. *" value={compForm.certNo} onChange={(e) => setCompForm({ ...compForm, certNo: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                <input type="date" value={compForm.dueDate} onChange={(e) => setCompForm({ ...compForm, dueDate: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                <button type="submit" className="bg-apollo-500 text-white rounded-lg px-3 py-2 text-sm font-semibold hover:bg-apollo-600">+ Add Renewal</button>
+              </form>
+            )}
+
+            <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                  <tr>
+                    <th className="p-3.5">Statutory Licence / Authority</th>
+                    <th className="p-3.5">Certificate No.</th>
+                    <th className="p-3.5">Renewal Due</th>
+                    <th className="p-3.5">Responsible Owner</th>
+                    <th className="p-3.5">Status</th>
+                    <th className="p-3.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {tenantCompliance.map((c) => {
+                    const days = daysUntil(c.dueDate);
+                    return (
+                      <tr key={c.id} className="hover:bg-gray-50">
+                        <td className="p-3.5 font-semibold text-gray-900">{c.authority}</td>
+                        <td className="p-3.5 text-gray-600 font-mono text-xs">{c.certNo}</td>
+                        <td className="p-3.5">
+                          <span className={days <= 30 ? 'text-rose-600 font-semibold' : 'text-gray-700'}>
+                            {c.dueDate} ({days < 0 ? `${Math.abs(days)}d overdue` : `${days}d left`})
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-gray-600">{c.owner}</td>
+                        <td className="p-3.5"><StatusBadge status={c.status} /></td>
+                        <td className="p-3.5 text-right">
+                          {hasPerm(user.role, 'compliance_manage') && (
+                            <button onClick={() => renewRecord(c.id)} className="text-xs font-semibold text-apollo-600 hover:underline">Mark Renewed</button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 8: INVENTORY & STOCK MONITORING
+      // =======================================================================
+      const InventoryView = () => {
+        const [invForm, setInvForm] = useState({ name: '', category: 'PPE & Consumables', unit: 'Boxes', stock: 20, reorder: 10, vendor: '' });
+
+        const addItem = (e) => {
+          e.preventDefault();
+          setDb((prev) => ({
+            ...prev,
+            inventory: [...prev.inventory, { id: 'inv' + Date.now(), hospitalId: activeHospital.id, ...invForm, stock: Number(invForm.stock), reorder: Number(invForm.reorder) }]
+          }));
+          setInvForm({ name: '', category: 'PPE & Consumables', unit: 'Boxes', stock: 20, reorder: 10, vendor: '' });
+          notify('Inventory item added.');
+        };
+
+        const adjustStock = (id, delta) => {
+          setDb((prev) => ({
+            ...prev,
+            inventory: prev.inventory.map((i) => (i.id === id ? { ...i, stock: Math.max(0, i.stock + delta) } : i))
+          }));
+        };
+
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">Inventory & Consumables Stock Monitoring</h2>
+              <p className="text-sm text-gray-500">Track PPE, BMW bags, housekeeping chemicals, and non-clinical consumables with low-stock alerts.</p>
+            </div>
+
+            {hasPerm(user.role, 'inventory_manage') && (
+              <form onSubmit={addItem} className="bg-white rounded-xl border border-gray-200 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+                <input required placeholder="Item Name *" value={invForm.name} onChange={(e) => setInvForm({ ...invForm, name: e.target.value })} className="border rounded-lg px-3 py-2 text-sm lg:col-span-2" />
+                <input placeholder="Vendor" value={invForm.vendor} onChange={(e) => setInvForm({ ...invForm, vendor: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                <input type="number" placeholder="Current Stock" value={invForm.stock} onChange={(e) => setInvForm({ ...invForm, stock: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                <input type="number" placeholder="Reorder Level" value={invForm.reorder} onChange={(e) => setInvForm({ ...invForm, reorder: e.target.value })} className="border rounded-lg px-3 py-2 text-sm" />
+                <button type="submit" className="bg-apollo-500 text-white rounded-lg px-3 py-2 text-sm font-semibold hover:bg-apollo-600">+ Add Item</button>
+              </form>
+            )}
+
+            <div className="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-gray-50 text-xs uppercase text-gray-500">
+                  <tr>
+                    <th className="p-3.5">Consumable / Supply</th>
+                    <th className="p-3.5">Category</th>
+                    <th className="p-3.5">Current Stock</th>
+                    <th className="p-3.5">Reorder Level</th>
+                    <th className="p-3.5">Alert Status</th>
+                    <th className="p-3.5 text-right">Quick Adjust</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {tenantInventory.map((item) => {
+                    const isLow = item.stock <= item.reorder;
+                    return (
+                      <tr key={item.id} className="hover:bg-gray-50">
+                        <td className="p-3.5 font-semibold text-gray-900">{item.name}<div className="text-xs font-normal text-gray-500">Vendor: {item.vendor || 'Approved Supplier'}</div></td>
+                        <td className="p-3.5 text-gray-600">{item.category}</td>
+                        <td className="p-3.5 font-bold text-gray-900">{item.stock} {item.unit}</td>
+                        <td className="p-3.5 text-gray-600">{item.reorder} {item.unit}</td>
+                        <td className="p-3.5">
+                          <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${isLow ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+                            {isLow ? 'Reorder Now' : 'Healthy'}
+                          </span>
+                        </td>
+                        <td className="p-3.5 text-right space-x-1.5">
+                          <button onClick={() => adjustStock(item.id, -1)} className="px-2.5 py-1 rounded bg-gray-100 hover:bg-gray-200 font-bold text-xs">-1</button>
+                          <button onClick={() => adjustStock(item.id, 10)} className="px-2.5 py-1 rounded bg-apollo-50 text-apollo-700 hover:bg-apollo-100 font-semibold text-xs">+10 Restock</button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 9: AI ADMINISTRATIVE DOCUMENT GENERATOR (NON-CLINICAL)
+      // =======================================================================
+      const AiDocsView = () => {
+        const [docType, setDocType] = useState('Operational SOP Draft');
+        const [customNotes, setCustomNotes] = useState('');
+        const [draft, setDraft] = useState(tenantDocs[0]?.content || '');
+        const [draftTitle, setDraftTitle] = useState(tenantDocs[0]?.title || 'Administrative Document Draft');
+
+        const handleGenerate = (e) => {
+          e.preventDefault();
+          const lower = customNotes.toLowerCase();
+          if (lower.includes('prescribe') || lower.includes('diagnos') || lower.includes('dosage') || lower.includes('treatment plan')) {
+            alert('Guardrail Triggered: ClinicPilot AI MVP supports strictly non-clinical administrative, operational, and statutory documents. Clinical decision-making is disabled.');
+            return;
+          }
+          const generated = generateLocalAdminDoc(docType, activeHospital, customNotes);
+          const title = `${docType}${customNotes ? ' – ' + customNotes.slice(0, 40) : ''}`;
+          setDraft(generated);
+          setDraftTitle(title);
+          setDb((prev) => ({
+            ...prev,
+            aiDocs: [{ id: 'doc' + Date.now(), hospitalId: activeHospital.id, docType, title, content: generated, createdBy: user.name, createdAt: '2026-12-09' }, ...prev.aiDocs]
+          }));
+          notify('AI administrative document drafted and saved to history.');
+        };
+
+        return (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">AI Administrative Document Generator</h2>
+                <p className="text-sm text-gray-500">Draft operational SOPs, AMC letters, grievance responses, and statutory cover notes in seconds.</p>
+              </div>
+              <span className="text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1 rounded-full">
+                Guardrail: Non-Clinical Operations Only
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <form onSubmit={handleGenerate} className="bg-white rounded-xl border border-gray-200 p-5 space-y-4">
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 uppercase">Document Template</label>
+                  <select value={docType} onChange={(e) => setDocType(e.target.value)} className="mt-1.5 w-full border rounded-lg px-3 py-2.5 text-sm">
+                    {[
+                      'Operational SOP Draft',
+                      'AMC / Vendor Escalation & Renewal Letter',
+                      'Patient Grievance Closure Letter',
+                      'Staff Shift & Compliance Circular',
+                      'NABH & Statutory Readiness Summary'
+                    ].map((t) => <option key={t}>{t}</option>)}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-xs font-semibold text-gray-600 uppercase">Specific Context / Instructions</label>
+                  <textarea
+                    rows={4}
+                    placeholder="e.g., Draft SOP for evening OPD queue & wheelchair assistance, or KSPCB BMW annual return cover letter..."
+                    value={customNotes}
+                    onChange={(e) => setCustomNotes(e.target.value)}
+                    className="mt-1.5 w-full border rounded-lg px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <button type="submit" className="w-full bg-apollo-500 hover:bg-apollo-600 text-white py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2">
+                  <Icon name="sparkles" className="w-4 h-4" /> Generate Admin Draft
+                </button>
+
+                <div className="pt-3 border-t">
+                  <div className="text-xs font-semibold text-gray-500 uppercase mb-2">Recent Saved Drafts ({tenantDocs.length})</div>
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                    {tenantDocs.map((d) => (
+                      <button
+                        type="button"
+                        key={d.id}
+                        onClick={() => { setDraft(d.content); setDraftTitle(d.title); }}
+                        className="w-full text-left text-xs p-2 rounded hover:bg-apollo-50 border border-gray-100 truncate"
+                      >
+                        <div className="font-semibold text-gray-800 truncate">{d.title}</div>
+                        <div className="text-gray-400">{d.createdAt}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </form>
+
+              <div className="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-5 flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b mb-3">
+                  <h3 className="font-bold text-gray-900 text-sm">{draftTitle}</h3>
+                  <div className="flex gap-2 no-print">
+                    <button
+                      onClick={() => { navigator.clipboard?.writeText(draft); notify('Document copied to clipboard.'); }}
+                      className="text-xs font-semibold bg-gray-100 hover:bg-gray-200 px-3 py-1.5 rounded-lg"
+                    >
+                      Copy Text
+                    </button>
+                    <button
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1 text-xs font-semibold bg-apollo-50 text-apollo-700 hover:bg-apollo-100 px-3 py-1.5 rounded-lg"
+                    >
+                      <Icon name="printer" className="w-3.5 h-3.5" /> Print / PDF
+                    </button>
+                  </div>
+                </div>
+                <textarea
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  rows={16}
+                  className="w-full flex-1 font-mono text-xs sm:text-sm text-gray-800 bg-slatebg border border-gray-200 rounded-lg p-4 focus:outline-none focus:ring-2 focus:ring-apollo-500"
+                />
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // MODULE 10: MANAGEMENT REPORTS, ANALYTICS & PERFORMANCE DASHBOARD
+      // =======================================================================
+      const ReportsView = () => {
+        const taskCompletionPct = tenantTasks.length ? Math.round((tenantTasks.filter((t) => t.status === 'Completed').length / tenantTasks.length) * 100) : 100;
+        const complianceScore = tenantCompliance.length ? Math.round((tenantCompliance.filter((c) => c.status === 'Valid').length / tenantCompliance.length) * 100) : 100;
+        const equipUptime = tenantEquip.length ? Math.round((tenantEquip.filter((e) => e.status === 'Operational').length / tenantEquip.length) * 100) : 100;
+        const feedbackResolved = tenantFeedback.length ? Math.round((tenantFeedback.filter((f) => f.status === 'Resolved').length / tenantFeedback.length) * 100) : 100;
+
+        const metrics = [
+          { label: 'Compliance Readiness Score', pct: complianceScore, color: 'bg-apollo-500', note: `${tenantCompliance.filter((c) => c.status === 'Valid').length}/${tenantCompliance.length} licences valid` },
+          { label: 'Equipment Operational Uptime', pct: equipUptime, color: 'bg-emerald-500', note: `${tenantEquip.filter((e) => e.status === 'Operational').length}/${tenantEquip.length} assets healthy` },
+          { label: 'Daily Task Execution Rate', pct: taskCompletionPct, color: 'bg-sky-500', note: `${tenantTasks.filter((t) => t.status === 'Completed').length}/${tenantTasks.length} tasks closed` },
+          { label: 'Patient Feedback Closure SLA', pct: feedbackResolved, color: 'bg-teal-500', note: `${tenantFeedback.filter((f) => f.status === 'Resolved').length}/${tenantFeedback.length} grievances resolved` }
+        ];
+
+        return (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">Management Reports & Operational Analytics</h2>
+                <p className="text-sm text-gray-500">Executive performance overview for {activeHospital.name}.</p>
+              </div>
+              <button onClick={() => window.print()} className="no-print inline-flex items-center gap-1.5 bg-apollo-500 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-apollo-600">
+                <Icon name="printer" className="w-4 h-4" /> Export Executive Report (PDF)
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {metrics.map((m) => (
+                <div key={m.label} className="bg-white rounded-xl border border-gray-200 p-5">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-semibold text-gray-800 text-sm">{m.label}</span>
+                    <span className="text-xl font-bold text-apollo-900">{m.pct}%</span>
+                  </div>
+                  <div className="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                    <div className={`h-full ${m.color} rounded-full transition-all duration-500`} style={{ width: `${m.pct}%` }}></div>
+                  </div>
+                  <div className="text-xs text-gray-500 mt-2">{m.note}</div>
+                </div>
+              ))}
+            </div>
+
+            <div className="bg-white rounded-xl border border-gray-200 p-5">
+              <h3 className="font-bold text-gray-900 mb-3">Department-Wise Staff & Task Distribution</h3>
+              <div className="space-y-3">
+                {tenantDepts.map((d) => {
+                  const staffCount = tenantStaff.filter((s) => s.deptId === d.id).length;
+                  const taskCount = tenantTasks.filter((t) => t.deptId === d.id).length;
+                  return (
+                    <div key={d.id} className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg bg-slatebg border border-gray-100">
+                      <div>
+                        <span className="font-semibold text-sm text-gray-900">{d.name}</span>
+                        <span className="text-xs text-gray-500 ml-2">Lead: {d.head}</span>
+                      </div>
+                      <div className="flex gap-4 text-xs font-semibold text-apollo-700 mt-1 sm:mt-0">
+                        <span>{staffCount} Staff Assigned</span>
+                        <span>•</span>
+                        <span>{taskCount} Active Tasks</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // SAAS SUBSCRIPTION & PAYMENT INTEGRATION READINESS
+      // =======================================================================
+      const BillingView = () => {
+        const [checkoutPlan, setCheckoutPlan] = useState(null);
+
+        const confirmUpgrade = (planId) => {
+          setDb((prev) => ({
+            ...prev,
+            hospitals: prev.hospitals.map((h) => (h.id === activeHospital.id ? { ...h, plan: planId } : h))
+          }));
+          setCheckoutPlan(null);
+          notify(`Subscription upgraded to ${planId} Plan (Razorpay webhook ready).`);
+        };
+
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-xl font-bold text-gray-900">SaaS Subscription & Billing Management</h2>
+              <p className="text-sm text-gray-500">Current Active Plan: <strong className="text-apollo-600">{activeHospital.plan}</strong> • GSTIN: {activeHospital.gstin || 'Not Added'}</p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {PLANS.map((p) => {
+                const isCurrent = activeHospital.plan === p.id;
+                const gst = Math.round(p.price * 0.18);
+                return (
+                  <div key={p.id} className={`bg-white rounded-2xl border-2 p-6 flex flex-col justify-between ${isCurrent ? 'border-apollo-500 shadow-md' : 'border-gray-200'}`}>
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-bold text-gray-900">{p.id}</h3>
+                        {p.popular && <span className="text-xs font-semibold bg-apollo-50 text-apollo-600 px-2.5 py-0.5 rounded-full">Most Popular</span>}
+                      </div>
+                      <p className="text-xs text-gray-500 mt-1">{p.tagline}</p>
+                      <div className="my-4">
+                        <span className="text-3xl font-extrabold text-gray-900">₹{p.price.toLocaleString('en-IN')}</span>
+                        <span className="text-xs text-gray-500"> / month (+ ₹{gst} GST)</span>
+                      </div>
+                      <div className="text-xs font-semibold text-apollo-700 bg-apollo-50 p-2 rounded-lg mb-4">{p.limits}</div>
+                      <ul className="space-y-2 text-sm text-gray-700 mb-6">
+                        {p.features.map((f) => (
+                          <li key={f} className="flex items-center gap-2">
+                            <Icon name="check" className="w-4 h-4 text-emerald-600 shrink-0" />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <button
+                      disabled={isCurrent}
+                      onClick={() => setCheckoutPlan(p)}
+                      className={`w-full py-2.5 rounded-lg text-sm font-semibold transition ${
+                        isCurrent ? 'bg-gray-100 text-gray-500 cursor-default' : 'bg-apollo-500 hover:bg-apollo-600 text-white'
+                      }`}
+                    >
+                      {isCurrent ? 'Current Active Plan' : `Switch to ${p.id}`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            {checkoutPlan && (
+              <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+                <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-xl">
+                  <div className="flex items-center justify-between border-b pb-3">
+                    <h4 className="font-bold text-gray-900">Razorpay Subscription Checkout (MVP Ready)</h4>
+                    <button onClick={() => setCheckoutPlan(null)} className="text-gray-400 hover:text-gray-700 font-bold">✕</button>
+                  </div>
+                  <div className="bg-slatebg p-4 rounded-xl text-sm space-y-1.5">
+                    <div className="flex justify-between"><span>Facility:</span><strong>{activeHospital.name}</strong></div>
+                    <div className="flex justify-between"><span>Selected Plan:</span><strong>{checkoutPlan.id}</strong></div>
+                    <div className="flex justify-between"><span>Base Fee:</span><span>₹{checkoutPlan.price.toLocaleString('en-IN')}</span></div>
+                    <div className="flex justify-between"><span>IGST / CGST+SGST (18%):</span><span>₹{Math.round(checkoutPlan.price * 0.18).toLocaleString('en-IN')}</span></div>
+                    <div className="flex justify-between border-t pt-1.5 font-bold text-apollo-900">
+                      <span>Total Monthly Auto-Debit:</span>
+                      <span>₹{Math.round(checkoutPlan.price * 1.18).toLocaleString('en-IN')}</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-gray-500">Supports UPI AutoPay, Corporate Cards, and NetBanking with automated GST tax invoice generation.</p>
+                  <div className="flex gap-2">
+                    <button onClick={() => confirmUpgrade(checkoutPlan.id)} className="flex-1 bg-apollo-500 hover:bg-apollo-600 text-white py-2.5 rounded-lg text-sm font-semibold">
+                      Simulate Successful Payment
+                    </button>
+                    <button onClick={() => setCheckoutPlan(null)} className="px-4 bg-gray-100 rounded-lg text-sm">Cancel</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      // =======================================================================
+      // RENDER ACTIVE MODULE
+      // =======================================================================
+      const renderActiveModule = () => {
+        switch (activeTab) {
+          case 'dashboard': return <DashboardView />;
+          case 'hospitals': return <HospitalsView />;
+          case 'staff': return <StaffView />;
+          case 'rosters': return <RostersView />;
+          case 'sops': return <SopsView />;
+          case 'equipment': return <EquipmentView />;
+          case 'feedback': return <FeedbackView />;
+          case 'compliance': return <ComplianceView />;
+          case 'inventory': return <InventoryView />;
+          case 'ai_docs': return hasPerm(user.role, 'ai_docs') ? <AiDocsView /> : <DashboardView />;
+          case 'reports': return hasPerm(user.role, 'reports') ? <ReportsView /> : <DashboardView />;
+          case 'billing': return hasPerm(user.role, 'billing') ? <BillingView /> : <DashboardView />;
+          default: return <DashboardView />;
+        }
+      };
+
+      return (
+        <div className="min-h-screen flex bg-slatebg">
+          {/* Mobile Overlay */}
+          {mobileNavOpen && (
+            <div onClick={() => setMobileNavOpen(false)} className="fixed inset-0 bg-black/40 z-30 lg:hidden" />
+          )}
+
+          {/* Sidebar */}
+          <aside className={`no-print fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-200 ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+            <div className="p-5 border-b border-gray-100 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-lg bg-apollo-500 text-white flex items-center justify-center shadow-sm">
+                <Icon name="hospital" className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="font-bold text-gray-900 leading-tight">ClinicPilot AI</div>
+                <div className="text-[11px] text-apollo-600 font-semibold">Operations Hub</div>
+              </div>
+            </div>
+
+            <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+              {navItems.filter((item) => !item.restricted).map((item) => {
+                const active = activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => { setActiveTab(item.id); setMobileNavOpen(false); }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition ${
+                      active ? 'bg-apollo-500 text-white shadow-sm' : 'text-gray-700 hover:bg-apollo-50 hover:text-apollo-700'
+                    }`}
+                  >
+                    <Icon name={item.icon} className="w-4 h-4 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="p-4 border-t border-gray-100 space-y-2">
+              <button onClick={resetDemoData} className="w-full text-xs text-gray-500 hover:text-apollo-600 text-left px-2 py-1">
+                ↻ Reset Sample Data
+              </button>
+              <button onClick={() => setUser(null)} className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold text-rose-600 hover:bg-rose-50">
+                <Icon name="logout" className="w-4 h-4" /> Sign Out / Switch Role
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Area */}
+          <div className="flex-1 flex flex-col min-w-0">
+            {/* Top Header */}
+            <header className="no-print sticky top-0 z-20 bg-white border-b border-gray-200 px-4 lg:px-8 py-3 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <button onClick={() => setMobileNavOpen(true)} className="lg:hidden p-2 rounded-lg border border-gray-200 text-gray-600">
+                  <Icon name="menu" className="w-5 h-5" />
+                </button>
+                <div>
+                  <div className="text-sm font-bold text-gray-900 truncate max-w-[200px] sm:max-w-md">{activeHospital.name}</div>
+                  <div className="text-xs text-gray-500">Data Isolation: Tenant #{activeHospital.id} • India DPDP Compliant</div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="text-right hidden sm:block">
+                  <div className="text-xs font-bold text-gray-900">{user.name}</div>
+                  <span className={`inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full ${ROLES[user.role].badge}`}>
+                    {ROLES[user.role].label}
+                  </span>
+                </div>
+              </div>
+            </header>
+
+            {/* Toast Notification */}
+            {toast && (
+              <div className="no-print fixed bottom-5 right-5 z-50 bg-apollo-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2">
+                <Icon name="check" className="w-4 h-4 text-emerald-400" />
+                {toast}
+              </div>
+            )}
+
+            {/* Content */}
+            <main className="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto">
+              {renderActiveModule()}
+            </main>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
