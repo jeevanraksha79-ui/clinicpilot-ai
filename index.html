@@ -390,16 +390,43 @@
         setEmail(roleDefaults[r].email);
       };
 
-      const submitLogin = (e) => {
-        e.preventDefault();
-        onLogin({
-          name: roleDefaults[selectedRole].name,
-          email,
-          role: selectedRole,
-          hospitalId: selectedRole === 'super_admin' ? selectedHospitalId : selectedHospitalId,
-          deptId: selectedRole === 'department_head' ? 'd1' : null
+const submitLogin = async (e) => {
+    e.preventDefault();
+
+    const { data, error } =
+        await supabaseClient.auth.signInWithPassword({
+            email: email.trim(),
+            password: password
         });
-      };
+
+    if (error) {
+        alert("Login failed: " + error.message);
+        return;
+    }
+
+    const { data: profile, error: profileError } =
+        await supabaseClient
+            .from('user_profiles')
+            .select('full_name, role, hospital_id, department_id, is_active')
+            .eq('user_id', data.user.id)
+            .single();
+
+    if (profileError || !profile || !profile.is_active) {
+        await supabaseClient.auth.signOut();
+        alert("Your user profile is missing or inactive. Please contact the administrator.");
+        return;
+    }
+
+    onLogin({
+        name: profile.full_name,
+        email: data.user.email,
+        role: profile.role,
+        hospitalId: profile.hospital_id,
+        deptId: profile.department_id
+    });
+};
+
+
 
       return (
         <div className="min-h-screen flex flex-col lg:flex-row bg-slatebg">
