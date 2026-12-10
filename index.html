@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  const SUPABASE_URL = "https://bvprcvtipgxoeobgvjbf.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_OjcMLzNCEIXEVKK9vpzDkw_jX6v4tCb";
+
+  const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+  );
+</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ClinicPilot AI – Smart Hospital Operations Assistant</title>
