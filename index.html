@@ -555,18 +555,47 @@
         }
         setSaving(true);
         try {
+          const planMap = {
+            Basic: 'basic',
+            Professional: 'standard',
+            Premium: 'premium'
+          };
+          const statusMap = {
+            Trial: 'trial',
+            Active: 'active',
+            'Past Due': 'past_due',
+            Cancelled: 'cancelled'
+          };
+
           const payload = {
             name: formData.name.trim(),
             facility_type: formData.facility_type,
             city: formData.city.trim(),
             state: formData.state.trim(),
             bed_count: beds,
-            subscription_plan: formData.subscription_plan,
-            subscription_status: formData.subscription_status
+            subscription_plan: planMap[formData.subscription_plan],
+            subscription_status: statusMap[formData.subscription_status]
           };
-          const { error } = await supabaseClient.from('hospitals').insert(payload);
-          if (error) throw error;
-          setFormSuccess('Hospital registered successfully.');
+
+          const { data, error } = await supabaseClient.functions.invoke(
+            'register-hospital',
+            { body: payload }
+          );
+
+          if (error) {
+            let message = error.message || 'Hospital registration request failed.';
+            try {
+              const responseBody = await error.context?.json?.();
+              if (responseBody?.error) message = responseBody.error;
+            } catch {}
+            throw new Error(message);
+          }
+
+          if (!data?.success) {
+            throw new Error(data?.error || 'Hospital registration could not be completed.');
+          }
+
+          setFormSuccess(data.message || 'Hospital registered successfully.');
           setFormData({
             name: '', facility_type: 'Hospital', city: '', state: 'Karnataka',
             bed_count: '0', subscription_plan: 'Basic', subscription_status: 'Trial'
