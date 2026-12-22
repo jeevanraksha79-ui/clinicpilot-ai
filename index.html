@@ -946,8 +946,141 @@
       );
     };
 
+  const HospitalOwnerDashboard = ({ user, onSignOut }) => {
+  const [hospital, setHospital] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadHospital = async () => {
+      if (!user?.hospitalId) {
+        setErrorMessage('No hospital is assigned to this account. Please contact your administrator.');
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('hospitals')
+          .select('id, name, facility_type, address, city, state, phone, bed_count, subscription_plan, subscription_status')
+          .eq('id', user.hospitalId)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) {
+          throw new Error('Your assigned hospital could not be found or access is not permitted.');
+        }
+
+        if (!cancelled) setHospital(data);
+      } catch (error) {
+        if (!cancelled) {
+          setErrorMessage(error?.message || 'Unable to load your hospital profile.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    loadHospital();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.hospitalId]);
+
+  return (
+    <div className="min-h-screen bg-slatebg">
+      <header className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">ClinicPilot AI</h1>
+            <p className="text-xs text-gray-500">Hospital Owner Dashboard</p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden sm:block text-sm text-gray-600">{user.name}</span>
+            <button onClick={onSignOut}
+              className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+              Sign out
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-5 py-8">
+        <p className="text-xs font-semibold uppercase tracking-wider text-apollo-600">
+          Hospital administration
+        </p>
+        <h2 className="text-3xl font-bold text-gray-900 mt-1">
+          Welcome, {user.name}
+        </h2>
+
+        {loading ? (
+          <div className="mt-6 bg-white rounded-xl border border-gray-200 p-6">
+            Loading your hospital profile...
+          </div>
+        ) : errorMessage ? (
+          <div role="alert" className="mt-6 bg-rose-50 border border-rose-200 rounded-xl p-5 text-rose-800">
+            <h3 className="font-semibold">Hospital profile unavailable</h3>
+            <p className="mt-2 text-sm">{errorMessage}</p>
+          </div>
+        ) : hospital ? (
+          <>
+            <div className="mt-6 bg-white rounded-xl border border-gray-200 p-6">
+              <h3 className="text-xl font-bold text-gray-900">
+                {hospital.name}
+              </h3>
+              <p className="text-sm text-gray-500 mt-1">
+                {hospital.facility_type || 'Healthcare facility'}
+              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-sm text-gray-500">City</p>
+                  <p className="font-semibold mt-1">{hospital.city || '—'}</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-sm text-gray-500">State</p>
+                  <p className="font-semibold mt-1">{hospital.state || '—'}</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-sm text-gray-500">Bed count</p>
+                  <p className="font-semibold mt-1">{hospital.bed_count ?? '—'}</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-sm text-gray-500">Subscription plan</p>
+                  <p className="font-semibold mt-1">{hospital.subscription_plan || '—'}</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-sm text-gray-500">Subscription status</p>
+                  <p className="font-semibold mt-1">{hospital.subscription_status || '—'}</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4">
+                  <p className="text-sm text-gray-500">Contact</p>
+                  <p className="font-semibold mt-1">{hospital.phone || '—'}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-6 bg-white rounded-xl border border-gray-200 p-6">
+              <h3 className="font-bold text-gray-900">Operational modules</h3>
+              <p className="text-sm text-gray-500 mt-2">
+                Department management, staff, rosters, SOPs, equipment,
+                feedback, compliance and inventory will be connected in
+                subsequent tested stages.
+              </p>
+            </div>
+          </>
+        ) : null}
+      </main>
+    </div>
+  );
+};
+ 
     // =========================================================================
-    // MAIN APP SHELL & 10 MODULES
+    /  MAIN APP SHELL & 10 MODULES
     // =========================================================================
     function App() {
       const [db, setDb] = useState(() => {
@@ -1015,7 +1148,9 @@
         if (user.role === 'super_admin') {
           return <SuperAdminDashboard user={user} onSignOut={signOut} />;
         }
-
+if (user.role === 'hospital_owner') {
+  return <HospitalOwnerDashboard user={user} onSignOut={signOut} />;
+}
         return (
           <div className="min-h-screen bg-slatebg flex items-center justify-center p-6">
             <div className="w-full max-w-xl bg-white rounded-2xl border border-gray-200 shadow-lg p-8">
