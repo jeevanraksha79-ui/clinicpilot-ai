@@ -950,6 +950,8 @@
   const [hospital, setHospital] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
+  const [activePage, setActivePage] = useState('dashboard');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -969,7 +971,6 @@
           .maybeSingle();
 
         if (error) throw error;
-
         if (!data) {
           throw new Error('Your assigned hospital could not be found or access is not permitted.');
         }
@@ -991,93 +992,316 @@
     };
   }, [user?.hospitalId]);
 
-  return (
-    <div className="min-h-screen bg-slatebg">
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-5 py-4 flex items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">ClinicPilot AI</h1>
-            <p className="text-xs text-gray-500">Hospital Owner Dashboard</p>
+  const navGroups = [
+    {
+      title: 'OVERVIEW & INTELLIGENCE',
+      items: [
+        { id: 'dashboard', label: 'Command Dashboard', icon: '📊' },
+        { id: 'ai', label: 'AI Insights', icon: '✨' },
+        { id: 'reports', label: 'Reports & Analytics', icon: '📈' }
+      ]
+    },
+    {
+      title: 'HOSPITAL ADMINISTRATION',
+      items: [
+        { id: 'profile', label: 'Hospital Profile', icon: '🏥' },
+        { id: 'departments', label: 'Departments & Staff', icon: '👥' },
+        { id: 'hr', label: 'HR & Payroll', icon: '🧑‍💼' },
+        { id: 'rosters', label: 'Rosters & Tasks', icon: '📅' }
+      ]
+    },
+    {
+      title: 'PATIENT SERVICES',
+      items: [
+        { id: 'opd', label: 'OPD & Appointments', icon: '🩺' },
+        { id: 'ipd', label: 'IPD & Bed Management', icon: '🛏️' },
+        { id: 'grievance', label: 'Patient Grievances', icon: '💬' }
+      ]
+    },
+    {
+      title: 'OPERATIONS & INFRASTRUCTURE',
+      items: [
+        { id: 'sops', label: 'SOPs & Checklists', icon: '📋' },
+        { id: 'equipment', label: 'Equipment & AMC', icon: '🔧' },
+        { id: 'inventory', label: 'Inventory & Pharmacy', icon: '📦' },
+        { id: 'housekeeping', label: 'Housekeeping', icon: '🧹' },
+        { id: 'ambulance', label: 'Ambulance Management', icon: '🚑' }
+      ]
+    },
+    {
+      title: 'QUALITY & COMPLIANCE',
+      items: [
+        { id: 'compliance', label: 'Compliance Calendar', icon: '🛡️' },
+        { id: 'nabh', label: 'NABH Readiness', icon: '🏅' },
+        { id: 'safety', label: 'Patient Safety & Audits', icon: '✅' },
+        { id: 'licences', label: 'Licences & Renewals', icon: '📄' }
+      ]
+    },
+    {
+      title: 'FINANCE & BUSINESS',
+      items: [
+        { id: 'finance', label: 'Finance & Revenue', icon: '💰' },
+        { id: 'insurance', label: 'Insurance & TPA', icon: '🧾' },
+        { id: 'vendors', label: 'Vendor Management', icon: '🤝' },
+        { id: 'subscription', label: 'SaaS Subscription', icon: '💳' }
+      ]
+    }
+  ];
+
+  const allItems = navGroups.flatMap(group => group.items);
+  const currentItem = allItems.find(item => item.id === activePage);
+
+  const openPage = (page) => {
+    setActivePage(page);
+    setMobileNavOpen(false);
+  };
+
+  const pagePlaceholder = (
+    <div className="bg-white border border-gray-200 rounded-xl p-8 text-center">
+      <div className="text-4xl mb-3">{currentItem?.icon || '📋'}</div>
+      <h3 className="text-xl font-bold text-gray-900">
+        {currentItem?.label}
+      </h3>
+      <p className="text-sm text-gray-500 mt-3 max-w-lg mx-auto">
+        This module is planned for ClinicPilot AI. Its hospital-specific
+        database, permissions and workflows will be connected in a
+        subsequent tested development stage.
+      </p>
+      <div className="mt-5 inline-block bg-blue-50 text-blue-700 rounded-lg px-4 py-2 text-xs font-semibold">
+        Module development planned
+      </div>
+    </div>
+  );
+
+  const renderContent = () => {
+    if (activePage === 'dashboard') {
+      return (
+        <div className="space-y-6">
+          <div className="bg-gradient-to-r from-blue-900 to-blue-700 rounded-xl p-6 text-white">
+            <p className="text-blue-100 text-sm">Hospital Owner Command Centre</p>
+            <h2 className="text-2xl font-bold mt-2">
+              Welcome, {user.name}
+            </h2>
+            <p className="text-sm text-blue-100 mt-2">
+              Manage your hospital administration from one place.
+            </p>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:block text-sm text-gray-600">{user.name}</span>
-            <button onClick={onSignOut}
-              className="rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">
-              Sign out
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            {[
+              { label: 'Hospital', value: hospital?.name || '—', icon: '🏥' },
+              { label: 'Location', value: hospital?.city || '—', icon: '📍' },
+              { label: 'Bed Capacity', value: hospital?.bed_count ?? '—', icon: '🛏️' },
+              { label: 'Subscription', value: hospital?.subscription_plan || '—', icon: '💳' }
+            ].map((card) => (
+              <div key={card.label} className="bg-white border border-gray-200 rounded-xl p-5 shadow-sm">
+                <div className="text-2xl">{card.icon}</div>
+                <p className="text-xs text-gray-500 mt-3">{card.label}</p>
+                <p className="font-bold text-gray-900 mt-1 break-words">
+                  {card.value}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="bg-white border border-gray-200 rounded-xl p-5">
+            <h3 className="font-bold text-gray-900">Hospital Operations</h3>
+            <p className="text-sm text-gray-500 mt-2">
+              Your owner portal is ready. Additional operational modules
+              will be connected to your hospital's secure records in
+              subsequent development stages.
+            </p>
+            <button
+              onClick={() => openPage('profile')}
+              className="mt-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg px-4 py-2"
+            >
+              View Hospital Profile
             </button>
           </div>
         </div>
-      </header>
+      );
+    }
 
-      <main className="max-w-7xl mx-auto px-5 py-8">
-        <p className="text-xs font-semibold uppercase tracking-wider text-apollo-600">
-          Hospital administration
-        </p>
-        <h2 className="text-3xl font-bold text-gray-900 mt-1">
-          Welcome, {user.name}
-        </h2>
+    if (activePage === 'profile') {
+      return (
+        <div className="bg-white border border-gray-200 rounded-xl p-6">
+          <h3 className="text-xl font-bold text-gray-900">
+            Hospital Profile
+          </h3>
+          <p className="text-sm text-gray-500 mt-1">
+            Information for your assigned healthcare facility.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
+            {[
+              ['Hospital Name', hospital?.name],
+              ['Facility Type', hospital?.facility_type],
+              ['Address', hospital?.address],
+              ['City', hospital?.city],
+              ['State', hospital?.state],
+              ['Contact Number', hospital?.phone],
+              ['Bed Capacity', hospital?.bed_count],
+              ['Subscription Plan', hospital?.subscription_plan],
+              ['Subscription Status', hospital?.subscription_status]
+            ].map(([label, value]) => (
+              <div key={label} className="bg-gray-50 rounded-lg p-4">
+                <p className="text-xs text-gray-500">{label}</p>
+                <p className="font-semibold text-gray-900 mt-1 break-words">
+                  {value ?? '—'}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
 
-        {loading ? (
-          <div className="mt-6 bg-white rounded-xl border border-gray-200 p-6">
-            Loading your hospital profile...
-          </div>
-        ) : errorMessage ? (
-          <div role="alert" className="mt-6 bg-rose-50 border border-rose-200 rounded-xl p-5 text-rose-800">
-            <h3 className="font-semibold">Hospital profile unavailable</h3>
-            <p className="mt-2 text-sm">{errorMessage}</p>
-          </div>
-        ) : hospital ? (
-          <>
-            <div className="mt-6 bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="text-xl font-bold text-gray-900">
-                {hospital.name}
-              </h3>
-              <p className="text-sm text-gray-500 mt-1">
-                {hospital.facility_type || 'Healthcare facility'}
+    if (activePage === 'subscription') {
+      return (
+        <div className="bg-white border border-gray-200 rounded-xl p-6">
+          <h3 className="text-xl font-bold text-gray-900">
+            SaaS Subscription
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
+            <div className="bg-gray-50 rounded-lg p-4">
+              <p className="text-sm text-gray-500">Current Plan</p>
+              <p className="text-xl font-bold mt-1">
+                {hospital?.subscription_plan || '—'}
               </p>
+            </div>
+            <div className="bg-gray-50 rounded-lg p-4">
+              <p className="text-sm text-gray-500">Subscription Status</p>
+              <p className="text-xl font-bold mt-1">
+                {hospital?.subscription_status || '—'}
+              </p>
+            </div>
+          </div>
+          <p className="text-sm text-gray-500 mt-5">
+            Billing and plan upgrades will be connected in a later stage.
+          </p>
+        </div>
+      );
+    }
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-sm text-gray-500">City</p>
-                  <p className="font-semibold mt-1">{hospital.city || '—'}</p>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-sm text-gray-500">State</p>
-                  <p className="font-semibold mt-1">{hospital.state || '—'}</p>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-sm text-gray-500">Bed count</p>
-                  <p className="font-semibold mt-1">{hospital.bed_count ?? '—'}</p>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-sm text-gray-500">Subscription plan</p>
-                  <p className="font-semibold mt-1">{hospital.subscription_plan || '—'}</p>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-sm text-gray-500">Subscription status</p>
-                  <p className="font-semibold mt-1">{hospital.subscription_status || '—'}</p>
-                </div>
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <p className="text-sm text-gray-500">Contact</p>
-                  <p className="font-semibold mt-1">{hospital.phone || '—'}</p>
-                </div>
+    return pagePlaceholder;
+  };
+
+  return (
+    <div className="min-h-screen flex bg-slatebg">
+      {mobileNavOpen && (
+        <div
+          onClick={() => setMobileNavOpen(false)}
+          className="fixed inset-0 bg-black/40 z-30 lg:hidden"
+        />
+      )}
+
+      <aside className={`fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-gray-200 flex flex-col transform transition-transform duration-200 ${
+        mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+      }`}>
+        <div className="p-5 border-b border-gray-100">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xl">
+              🏥
+            </div>
+            <div>
+              <div className="font-bold text-gray-900">ClinicPilot AI</div>
+              <div className="text-xs text-blue-600 font-semibold">
+                Hospital Owner Portal
               </div>
             </div>
+          </div>
+        </div>
 
-            <div className="mt-6 bg-white rounded-xl border border-gray-200 p-6">
-              <h3 className="font-bold text-gray-900">Operational modules</h3>
-              <p className="text-sm text-gray-500 mt-2">
-                Department management, staff, rosters, SOPs, equipment,
-                feedback, compliance and inventory will be connected in
-                subsequent tested stages.
+        <nav className="flex-1 overflow-y-auto p-3">
+          {navGroups.map((group) => (
+            <div key={group.title} className="mb-4">
+              <p className="text-[10px] font-bold tracking-wider text-gray-400 px-3 py-2">
+                {group.title}
+              </p>
+              {group.items.map((item) => (
+                <button
+                  key={item.id}
+                  onClick={() => openPage(item.id)}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-left mb-1 transition ${
+                    activePage === item.id
+                      ? 'bg-blue-600 text-white shadow-sm'
+                      : 'text-gray-700 hover:bg-blue-50 hover:text-blue-700'
+                  }`}
+                >
+                  <span className="w-5 text-center">{item.icon}</span>
+                  <span className="truncate">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="p-4 border-t border-gray-100">
+          <p className="text-xs text-gray-500 mb-2 truncate">
+            Signed in as {user.name}
+          </p>
+          <button
+            onClick={onSignOut}
+            className="w-full text-left px-3 py-2 rounded-lg text-sm font-semibold text-red-600 hover:bg-red-50"
+          >
+            Sign Out
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex-1 flex flex-col min-w-0">
+        <header className="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 lg:px-8 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              className="lg:hidden p-2 rounded-lg border border-gray-200"
+              aria-label="Open navigation"
+            >
+              ☰
+            </button>
+            <div className="min-w-0">
+              <p className="text-sm font-bold text-gray-900 truncate">
+                {hospital?.name || 'ClinicPilot AI'}
+              </p>
+              <p className="text-xs text-gray-500">
+                Hospital Owner Workspace
               </p>
             </div>
-          </>
-        ) : null}
-      </main>
+          </div>
+          <div className="hidden sm:block text-right">
+            <p className="text-xs font-bold text-gray-900">{user.name}</p>
+            <p className="text-xs text-blue-600">Hospital Owner</p>
+          </div>
+        </header>
+
+        <main className="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto">
+          {loading ? (
+            <div className="bg-white rounded-xl border border-gray-200 p-6">
+              Loading your hospital profile...
+            </div>
+          ) : errorMessage ? (
+            <div role="alert" className="bg-rose-50 border border-rose-200 rounded-xl p-5 text-rose-800">
+              <h3 className="font-semibold">Hospital profile unavailable</h3>
+              <p className="mt-2 text-sm">{errorMessage}</p>
+            </div>
+          ) : hospital ? (
+            <>
+              <div className="mb-6">
+                <p className="text-xs font-semibold uppercase tracking-wider text-blue-600">
+                  Hospital administration
+                </p>
+                <h1 className="text-2xl font-bold text-gray-900 mt-1">
+                  {currentItem?.label || 'Command Dashboard'}
+                </h1>
+              </div>
+              {renderContent()}
+            </>
+          ) : null}
+        </main>
+      </div>
     </div>
   );
 };
+
  
     // =========================================================================
     //  MAIN APP SHELL & 10 MODULES
