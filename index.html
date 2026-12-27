@@ -952,6 +952,9 @@
   const [errorMessage, setErrorMessage] = useState('');
   const [activePage, setActivePage] = useState('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileMessage, setProfileMessage] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -991,7 +994,40 @@
       cancelled = true;
     };
   }, [user?.hospitalId]);
+  const saveHospitalProfile = async (formData) => {
+    setSavingProfile(true);
+    setProfileMessage('');
 
+    try {
+      const { data: sessionData } = await supabaseClient.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+
+      if (!accessToken) {
+        throw new Error('Please sign in again.');
+      }
+
+      const { data, error } = await supabaseClient.functions.invoke(
+        'update-hospital-profile',
+        {
+          body: formData,
+          headers: {
+            Authorization: `Bearer ${accessToken}`
+          }
+        }
+      );
+
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+
+      setHospital(data.hospital);
+      setEditingProfile(false);
+      setProfileMessage('Hospital profile updated successfully.');
+    } catch (error) {
+      setProfileMessage(error?.message || 'Unable to update hospital profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
   const navGroups = [
     {
       title: 'OVERVIEW & INTELLIGENCE',
